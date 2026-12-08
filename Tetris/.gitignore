@@ -1,0 +1,10 @@
+# Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Логи и локальные настройки
+logs/
+*.db

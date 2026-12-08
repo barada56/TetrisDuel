@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tetris.Client/Tetris.Client.csproj" />
+    <Project Path="src/Tetris.Common/Tetris.Common.csproj" />
+    <Project Path="src/Tetris.Core/Tetris.Core.csproj" />
+    <Project Path="src/Tetris.Logging/Tetris.Logging.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tetris.Common.Tests/Tetris.Common.Tests.csproj" />
+    <Project Path="tests/Tetris.Core.Tests/Tetris.Core.Tests.csproj" />
+  </Folder>
+</Solution>
