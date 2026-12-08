@@ -36,12 +36,16 @@ public class SettingsStoreTests
             var settings = UserSettings.CreateDefault();
             settings.Theme = "Light";
             settings.Controls[ControlActions.Hold] = "X";
+            settings.ServerUrl = "http://example.org:6000";
+            settings.Nickname = "Vitalii";
             store.Save(settings);
 
             var loaded = store.Load();
             Assert.Equal(SettingsLoadStatus.Loaded, loaded.Status);
             Assert.Equal("Light", loaded.Settings.Theme);
             Assert.Equal("X", loaded.Settings.Controls[ControlActions.Hold]);
+            Assert.Equal("http://example.org:6000", loaded.Settings.ServerUrl);
+            Assert.Equal("Vitalii", loaded.Settings.Nickname);
         });
     }
 

@@ -22,6 +22,16 @@ public static class SettingsValidator
         if (!ThemeNames.IsKnown(settings.Theme))
             result.Add($"Неизвестная тема «{settings.Theme}». Допустимо: {string.Join(", ", ThemeNames.All)}.");
 
+        if (!Uri.TryCreate(settings.ServerUrl, UriKind.Absolute, out var serverUri)
+            || (serverUri.Scheme != Uri.UriSchemeHttp && serverUri.Scheme != Uri.UriSchemeHttps))
+            result.Add("Адрес сервера должен быть полным адресом вида http://хост:порт или https://хост.");
+
+        if (!string.IsNullOrEmpty(settings.Nickname))
+        {
+            foreach (string error in NicknameValidator.Validate(settings.Nickname).Errors)
+                result.Add(error);
+        }
+
         // Приводим к регистронезависимому словарю, чтобы "left" и "Left" считались одним именем.
         var controls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in settings.Controls ?? new Dictionary<string, string>())

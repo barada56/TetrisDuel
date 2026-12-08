@@ -33,7 +33,10 @@ public sealed class GameState
     public long Score { get; private set; }
     public int Lines { get; private set; }
     public int PiecesLocked { get; private set; }
-    public int Level => Lines / 10 + 1;
+    /// <summary>Настройки партии (ускорение и стартовый уровень).</summary>
+    public GameSettings Settings { get; }
+
+    public int Level => Settings.StartLevel + Lines / Settings.LinesPerLevel;
     public int TickCount { get; private set; }
     public bool IsGameOver { get; private set; }
 
@@ -60,8 +63,16 @@ public sealed class GameState
     /// <summary>Сколько тиков ждёт фигура между падениями на 1 строку (зависит от уровня).</summary>
     private int FallIntervalTicks => Math.Max(6, 48 - (Level - 1) * 4); // 48 тиков = 0.8 с на 1-м уровне
 
-    public GameState(ulong seed)
+    public GameState(ulong seed) : this(seed, GameSettings.Default)
     {
+    }
+
+    public GameState(ulong seed, GameSettings settings)
+    {
+        if (!settings.TryValidate(out string error))
+            throw new ArgumentException($"Некорректные настройки партии: {error}", nameof(settings));
+
+        Settings = settings;
         _rng = new XorShift64(seed);
         SpawnNextPiece();
     }
@@ -78,7 +89,13 @@ public sealed class GameState
             if (action == PlayerAction.None) continue;
             Apply(action);
             _inputs.Add(new InputEvent(TickCount, action));
-            if (IsGameOver) return;
+            if (IsGameOver)
+            {
+                // Тик засчитывается, даже если игра закончилась посреди него: так «число тиков»
+                // у клиента, сервера и в реплее всегда совпадает.
+                TickCount++;
+                return;
+            }
         }
 
         _gravityCounter++;

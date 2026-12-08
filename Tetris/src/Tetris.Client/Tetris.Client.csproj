@@ -2,8 +2,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Tetris.Common\Tetris.Common.csproj" />
+    <ProjectReference Include="..\Tetris.Contracts\Tetris.Contracts.csproj" />
     <ProjectReference Include="..\Tetris.Core\Tetris.Core.csproj" />
+    <ProjectReference Include="..\Tetris.Duel\Tetris.Duel.csproj" />
     <ProjectReference Include="..\Tetris.Logging\Tetris.Logging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Клиент SignalR для сетевой игры (JSON-протокол по умолчанию) -->
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.*" />
   </ItemGroup>
 
   <PropertyGroup>

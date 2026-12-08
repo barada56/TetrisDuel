@@ -31,10 +31,10 @@ public partial class App : Application
 
         base.OnStartup(e);
 
-        UserSettings settings = LoadSettings();
+        var (settings, store) = LoadSettings();
         ApplyTheme(settings);
 
-        new MainWindow(settings).Show();
+        new MenuWindow(new AppState(settings, store)).Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -44,7 +44,7 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static UserSettings LoadSettings()
+    private static (UserSettings Settings, SettingsStore Store) LoadSettings()
     {
         var store = new SettingsStore(SettingsStore.DefaultFilePath, KeyParser.IsKnown);
         SettingsLoadResult result = store.Load();
@@ -74,7 +74,7 @@ public partial class App : Application
                 break;
         }
 
-        return result.Settings;
+        return (result.Settings, store);
     }
 
     private static void ApplyTheme(UserSettings settings)

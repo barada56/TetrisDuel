@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    # Все проекты, кроме WPF-клиента, собираются и тестируются на Linux.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/Tetris.Core.Tests
+      - run: dotnet test tests/Tetris.Common.Tests
+      - run: dotnet test tests/Tetris.Duel.Tests
+      - run: dotnet test tests/Tetris.Server.Tests
+      - run: dotnet test tests/Tetris.LogWatcher.Tests
+
+  client:
+    # WPF собирается только на Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build src/Tetris.Client -c Release

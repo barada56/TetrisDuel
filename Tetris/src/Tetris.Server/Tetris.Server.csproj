@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Tetris.Server</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tetris.Common\Tetris.Common.csproj" />
+    <ProjectReference Include="..\Tetris.Contracts\Tetris.Contracts.csproj" />
+    <ProjectReference Include="..\Tetris.Core\Tetris.Core.csproj" />
+    <ProjectReference Include="..\Tetris.Logging\Tetris.Logging.csproj" />
+  </ItemGroup>
+
+</Project>

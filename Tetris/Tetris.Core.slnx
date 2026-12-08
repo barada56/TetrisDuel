@@ -2,11 +2,18 @@
   <Folder Name="/src/">
     <Project Path="src/Tetris.Client/Tetris.Client.csproj" />
     <Project Path="src/Tetris.Common/Tetris.Common.csproj" />
+    <Project Path="src/Tetris.Contracts/Tetris.Contracts.csproj" />
     <Project Path="src/Tetris.Core/Tetris.Core.csproj" />
+    <Project Path="src/Tetris.Duel/Tetris.Duel.csproj" />
     <Project Path="src/Tetris.Logging/Tetris.Logging.csproj" />
+    <Project Path="src/Tetris.LogWatcher/Tetris.LogWatcher.csproj" />
+    <Project Path="src/Tetris.Server/Tetris.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tetris.Common.Tests/Tetris.Common.Tests.csproj" />
     <Project Path="tests/Tetris.Core.Tests/Tetris.Core.Tests.csproj" />
+    <Project Path="tests/Tetris.Duel.Tests/Tetris.Duel.Tests.csproj" />
+    <Project Path="tests/Tetris.LogWatcher.Tests/Tetris.LogWatcher.Tests.csproj" />
+    <Project Path="tests/Tetris.Server.Tests/Tetris.Server.Tests.csproj" />
   </Folder>
 </Solution>

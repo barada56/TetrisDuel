@@ -2,7 +2,13 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- StartupUri нет: главное окно создаётся в App.OnStartup после загрузки настроек и темы.
-         Ресурсы темы (Themes\Dark.xaml / Light.xaml) подключаются из кода — см. ThemeManager. -->
+         Цвета темы (Themes\Dark.xaml / Light.xaml) подключаются из кода — см. ThemeManager;
+         общие стили лежат в Themes\Styles.xaml и ссылаются на цвета через DynamicResource. -->
     <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

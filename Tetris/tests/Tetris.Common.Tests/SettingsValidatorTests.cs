@@ -86,4 +86,36 @@ public class SettingsValidatorTests
         s.Version = 99;
         Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
     }
+
+    [Fact]
+    public void ServerUrl_MustBeAHttpAddress()
+    {
+        foreach (var good in new[] { "http://localhost:5000", "https://tetris.example.com", "http://192.168.0.10:5000" })
+        {
+            var s = UserSettings.CreateDefault();
+            s.ServerUrl = good;
+            Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+        }
+
+        foreach (var bad in new[] { "", "localhost:5000", "ftp://example.com", "not a url", "//example.com" })
+        {
+            var s = UserSettings.CreateDefault();
+            s.ServerUrl = bad;
+            Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+        }
+    }
+
+    [Fact]
+    public void Nickname_IsOptional_ButMustBeValidWhenGiven()
+    {
+        var s = UserSettings.CreateDefault();
+        s.Nickname = "";
+        Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Nickname = "Vitalii";
+        Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Nickname = "bad nick!";
+        Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+    }
 }

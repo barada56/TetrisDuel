@@ -22,6 +22,12 @@ public sealed class UserSettings
 
     public string Theme { get; set; } = ThemeNames.Dark;
 
+    /// <summary>Адрес сервера для сетевой игры.</summary>
+    public string ServerUrl { get; set; } = "http://localhost:5000";
+
+    /// <summary>Ник по умолчанию (можно оставить пустым и вводить при подключении).</summary>
+    public string Nickname { get; set; } = "";
+
     /// <summary>Действие → имя клавиши (например, "MoveLeft": "Left").</summary>
     public Dictionary<string, string> Controls { get; set; } = ControlActions.CreateDefaults();
 

@@ -1,0 +1,35 @@
+# Запуск всего серверного окружения одной командой:  docker compose up --build
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    ports:
+      - "5000:5000"
+    volumes:
+      - logs:/app/logs
+      - data:/app/data
+    environment:
+      # Любой параметр appsettings.json можно переопределить переменной окружения TETRIS_*
+      # (двойное подчёркивание вместо двоеточия), например уровень логирования:
+      TETRIS_Serilog__MinimumLevel__Default: "Information"
+
+  logwatcher:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.logwatcher
+    depends_on:
+      - smtp4dev
+    volumes:
+      - logs:/logs:ro
+      - ./docker/logwatcher.docker.json:/config/logwatcher.json:ro
+
+  # Тестовая «почта»: принимает письма и показывает их в браузере.
+  smtp4dev:
+    image: rnwood/smtp4dev:latest
+    ports:
+      - "3000:80"
+
+volumes:
+  logs:
+  data:

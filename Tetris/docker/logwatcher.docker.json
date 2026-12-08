@@ -1,0 +1,17 @@
+{
+  // Настройки наблюдателя внутри docker-compose: логи сервера лежат в общем томе /logs,
+  // письма уходят на тестовый SMTP-сервер smtp4dev (смотреть их можно в браузере: http://localhost:3000).
+  "Files": [ "/logs/server-*.json", "/logs/audit-*.json" ],
+  "Levels": [ "Error", "Fatal" ],
+  "PollIntervalMs": 1000,
+  "ThrottleSeconds": 10,
+  "MaxEventsPerMail": 20,
+  "ReadFromStart": false,
+  "Smtp": {
+    "Host": "smtp4dev",
+    "Port": 25,
+    "EnableSsl": false,
+    "From": "tetris-logwatcher@localhost",
+    "To": [ "developer@example.com" ]
+  }
+}

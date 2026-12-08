@@ -1,0 +1,14 @@
+# Сервер: ASP.NET Core + SignalR. Сборка из корня репозитория:  docker build -f docker/Dockerfile.server -t tetris-server .
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish src/Tetris.Server/Tetris.Server.csproj -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+ENV ASPNETCORE_URLS=http://+:5000
+EXPOSE 5000
+# Логи и статистика лежат в томах, чтобы не пропадать при пересоздании контейнера.
+VOLUME ["/app/logs", "/app/data"]
+ENTRYPOINT ["dotnet", "Tetris.Server.dll"]
