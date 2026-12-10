@@ -1,3 +1,4 @@
+using Tetris.Common.Resources;
 using Tetris.Common.Validation;
 
 namespace Tetris.Common.Settings;
@@ -17,14 +18,17 @@ public static class SettingsValidator
         var result = new ValidationResult();
 
         if (settings.Version != UserSettings.CurrentVersion)
-            result.Add($"Неподдерживаемая версия настроек: {settings.Version} (ожидается {UserSettings.CurrentVersion}).");
+            result.Add(Msg.Get("Settings.Version", settings.Version, UserSettings.CurrentVersion));
 
         if (!ThemeNames.IsKnown(settings.Theme))
-            result.Add($"Неизвестная тема «{settings.Theme}». Допустимо: {string.Join(", ", ThemeNames.All)}.");
+            result.Add(Msg.Get("Settings.Theme", settings.Theme, string.Join(", ", ThemeNames.All)));
+
+        if (!LanguageNames.IsKnown(settings.Language))
+            result.Add(Msg.Get("Settings.Language", settings.Language, string.Join(", ", LanguageNames.All)));
 
         if (!Uri.TryCreate(settings.ServerUrl, UriKind.Absolute, out var serverUri)
             || (serverUri.Scheme != Uri.UriSchemeHttp && serverUri.Scheme != Uri.UriSchemeHttps))
-            result.Add("Адрес сервера должен быть полным адресом вида http://хост:порт или https://хост.");
+            result.Add(Msg.Get("Settings.ServerUrl"));
 
         if (!string.IsNullOrEmpty(settings.Nickname))
         {
@@ -39,26 +43,26 @@ public static class SettingsValidator
 
         foreach (var name in controls.Keys)
             if (!ControlActions.All.Contains(name, StringComparer.OrdinalIgnoreCase))
-                result.Add($"Неизвестное действие управления «{name}».");
+                result.Add(Msg.Get("Settings.UnknownAction", name));
 
         var assigned = new List<(string Action, string Key)>();
         foreach (var action in ControlActions.All)
         {
             if (!controls.TryGetValue(action, out var key) || string.IsNullOrWhiteSpace(key))
             {
-                result.Add($"Для действия «{action}» не назначена клавиша.");
+                result.Add(Msg.Get("Settings.NoKey", action));
                 continue;
             }
 
             if (!isKnownKey(key))
             {
-                result.Add($"Клавиша «{key}» (действие «{action}») не существует.");
+                result.Add(Msg.Get("Settings.KeyUnknown", key, action));
                 continue;
             }
 
             if (key.Equals(ReservedKey, StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"Клавиша {ReservedKey} зарезервирована для паузы и не может быть назначена на «{action}».");
+                result.Add(Msg.Get("Settings.KeyReserved", ReservedKey, action));
                 continue;
             }
 
@@ -66,7 +70,7 @@ public static class SettingsValidator
         }
 
         foreach (var group in assigned.GroupBy(a => a.Key, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
-            result.Add($"Клавиша «{group.Key}» назначена сразу на несколько действий: {string.Join(", ", group.Select(g => g.Action))}.");
+            result.Add(Msg.Get("Settings.KeyDuplicate", group.Key, string.Join(", ", group.Select(g => g.Action))));
 
         return result;
     }

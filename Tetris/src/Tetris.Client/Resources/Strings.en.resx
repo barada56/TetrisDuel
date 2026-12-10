@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- Ресурсы локализации. Ключи в Messages.resx (русский, по умолчанию) и Messages.en.resx (английский) должны совпадать. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Hold" xml:space="preserve"><value>HOLD</value></data>
+  <data name="Common.Next" xml:space="preserve"><value>NEXT</value></data>
+  <data name="Common.Score" xml:space="preserve"><value>SCORE</value></data>
+  <data name="Common.Lines" xml:space="preserve"><value>LINES</value></data>
+  <data name="Common.Level" xml:space="preserve"><value>LEVEL</value></data>
+  <data name="Common.Controls" xml:space="preserve"><value>CONTROLS</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common.Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Menu.Subtitle" xml:space="preserve"><value>Course project</value></data>
+  <data name="Menu.Solo" xml:space="preserve"><value>Single player</value></data>
+  <data name="Menu.Online" xml:space="preserve"><value>Online duel</value></data>
+  <data name="Menu.Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Menu.Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="CreateLobby.Title" xml:space="preserve"><value>Create lobby</value></data>
+  <data name="CreateLobby.Heading" xml:space="preserve"><value>Game settings</value></data>
+  <data name="CreateLobby.Lines" xml:space="preserve"><value>Speed-up: lines needed per level</value></data>
+  <data name="CreateLobby.StartLevel" xml:space="preserve"><value>Starting level</value></data>
+  <data name="CreateLobby.Create" xml:space="preserve"><value>Create lobby</value></data>
+  <data name="Lobby.Title" xml:space="preserve"><value>Online game</value></data>
+  <data name="Lobby.Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Lobby.Nick" xml:space="preserve"><value>Nickname</value></data>
+  <data name="Lobby.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Lobby.Create" xml:space="preserve"><value>Create lobby</value></data>
+  <data name="Lobby.Join" xml:space="preserve"><value>Join lobby</value></data>
+  <data name="Lobby.CancelLobby" xml:space="preserve"><value>Cancel (delete lobby)</value></data>
+  <data name="Lobby.Item" xml:space="preserve"><value>{0}   —   level up every {1} lines, starting at level {2}</value></data>
+  <data name="Lobby.BadServerUrl" xml:space="preserve"><value>The server address must look like http://host:port</value></data>
+  <data name="Lobby.ConnectFailed" xml:space="preserve"><value>Could not connect to the server: {0}</value></data>
+  <data name="Lobby.ConnectionLost" xml:space="preserve"><value>Connection to the server lost: {0}</value></data>
+  <data name="Lobby.Status.Disconnected" xml:space="preserve"><value>Enter the server address and a nickname, then click “Connect”.</value></data>
+  <data name="Lobby.Status.Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Lobby.Status.NoLobbies" xml:space="preserve"><value>No open lobbies. Create your own and wait for an opponent.</value></data>
+  <data name="Lobby.Status.Browsing" xml:space="preserve"><value>Signed in as {0}. Pick a lobby or create your own.</value></data>
+  <data name="Lobby.Status.Hosting" xml:space="preserve"><value>Lobby created. Waiting for an opponent… If they have already joined another lobby, click “Cancel”.</value></data>
+  <data name="Lobby.Status.InMatch" xml:space="preserve"><value>Game in progress.</value></data>
+  <data name="Net.ConnectionClosed" xml:space="preserve"><value>connection closed</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings.Theme.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Settings.Theme.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings.Server" xml:space="preserve"><value>Server address (for online play)</value></data>
+  <data name="Settings.Nick" xml:space="preserve"><value>Default nickname</value></data>
+  <data name="Settings.ControlsHint" xml:space="preserve"><value>Controls: click a button, then press the key you want (Esc cancels)</value></data>
+  <data name="Settings.Reset" xml:space="preserve"><value>Defaults</value></data>
+  <data name="Settings.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Settings.PressKey" xml:space="preserve"><value>Press a key…</value></data>
+  <data name="Settings.SaveFailed" xml:space="preserve"><value>Could not save settings: {0}</value></data>
+  <data name="Settings.RestartNeeded" xml:space="preserve"><value>The application's language will change after you restart it.</value></data>
+  <data name="Action.MoveLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="Action.MoveRight" xml:space="preserve"><value>Right</value></data>
+  <data name="Action.SoftDrop" xml:space="preserve"><value>Soft drop</value></data>
+  <data name="Action.HardDrop" xml:space="preserve"><value>Hard drop</value></data>
+  <data name="Action.RotateCW" xml:space="preserve"><value>Rotate clockwise</value></data>
+  <data name="Action.RotateCCW" xml:space="preserve"><value>Rotate counterclockwise</value></data>
+  <data name="Action.Hold" xml:space="preserve"><value>Hold</value></data>
+  <data name="Action.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Game.Hint.Move" xml:space="preserve"><value>Move</value></data>
+  <data name="Game.Hint.Rotate" xml:space="preserve"><value>Rotate clockwize</value></data>
+  <data name="Game.Hint.RotateBack" xml:space="preserve"><value>Rotate counterCW</value></data>
+  <data name="Game.Hint.Hold" xml:space="preserve"><value>Hold</value></data>
+  <data name="Game.Paused" xml:space="preserve"><value>PAUSED</value></data>
+  <data name="Game.PauseHint" xml:space="preserve"><value>Press {0} to resume</value></data>
+  <data name="Game.Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Game.NewGame" xml:space="preserve"><value>New game</value></data>
+  <data name="Game.OverTitle" xml:space="preserve"><value>GAME OVER</value></data>
+  <data name="Game.OverHint" xml:space="preserve"><value>Score: {0:N0}&#10;Lines: {1}&#10;&#10;ENTER — new game</value></data>
+  <data name="Game.OverButton" xml:space="preserve"><value>Game over</value></data>
+  <data name="Duel.Title" xml:space="preserve"><value>Duel</value></data>
+  <data name="Duel.Opponent" xml:space="preserve"><value>OPPONENT</value></data>
+  <data name="Duel.Surrender" xml:space="preserve"><value>Surrender (Esc)</value></data>
+  <data name="Duel.Controls" xml:space="preserve"><value>Controls: {0} {1}, {2} — rotate, {3} — drop</value></data>
+  <data name="Duel.GetReady" xml:space="preserve"><value>GET READY</value></data>
+  <data name="Duel.VsOpponent" xml:space="preserve"><value>Opponent: {0}</value></data>
+  <data name="Duel.ConnectionLostTitle" xml:space="preserve"><value>CONNECTION LOST</value></data>
+  <data name="Duel.ConnectionLostHint" xml:space="preserve"><value>The connection to the server was lost. The match will be counted as a loss.</value></data>
+  <data name="Duel.YouLost" xml:space="preserve"><value>You lost. Waiting for the server to confirm…</value></data>
+  <data name="Duel.OpponentStats" xml:space="preserve"><value>Score {0:N0}   ·   lines {1}</value></data>
+  <data name="Duel.Draw" xml:space="preserve"><value>DRAW</value></data>
+  <data name="Duel.Win" xml:space="preserve"><value>VICTORY</value></data>
+  <data name="Duel.Lose" xml:space="preserve"><value>DEFEAT</value></data>
+  <data name="Duel.SurrenderQuestion" xml:space="preserve"><value>Surrender? The match will be counted as a loss.</value></data>
+  <data name="Error.NotLoggedIn" xml:space="preserve"><value>You are not signed in.</value></data>
+  <data name="Error.AlreadyLoggedIn" xml:space="preserve"><value>You are already signed in.</value></data>
+  <data name="Error.InvalidNickname" xml:space="preserve"><value>Invalid nickname.</value></data>
+  <data name="Error.NicknameTaken" xml:space="preserve"><value>This nickname is already taken by another player.</value></data>
+  <data name="Error.InvalidSettings" xml:space="preserve"><value>Invalid game settings.</value></data>
+  <data name="Error.InvalidState" xml:space="preserve"><value>This action is not available right now.</value></data>
+  <data name="Error.LobbyNotFound" xml:space="preserve"><value>This lobby is already taken or has been removed.</value></data>
+  <data name="Error.OwnLobby" xml:space="preserve"><value>You cannot join your own lobby.</value></data>
+  <data name="Error.NoLobby" xml:space="preserve"><value>You have not created a lobby.</value></data>
+  <data name="Error.MatchNotFound" xml:space="preserve"><value>The match was not found or has already ended.</value></data>
+  <data name="Error.Unknown" xml:space="preserve"><value>Unknown error.</value></data>
+  <data name="Error.Server" xml:space="preserve"><value>Server error: {0}</value></data>
+  <data name="Reason.GameOver" xml:space="preserve"><value>The game is over: the player whose board filled up first loses.</value></data>
+  <data name="Reason.Disconnected" xml:space="preserve"><value>One of the players disconnected.</value></data>
+  <data name="Reason.Surrender" xml:space="preserve"><value>One of the players surrendered.</value></data>
+  <data name="Reason.Timeout" xml:space="preserve"><value>One of the players stopped responding.</value></data>
+  <data name="Reason.ProtocolViolation" xml:space="preserve"><value>One of the players violated the data exchange rules.</value></data>
+  <data name="App.SettingsErrorTitle" xml:space="preserve"><value>Tetris — settings</value></data>
+  <data name="App.SettingsErrorBody" xml:space="preserve"><value>The settings file contains errors, so default values are used:&#10;&#10;• {0}&#10;&#10;Please fix the file:&#10;{1}</value></data>
+</root>

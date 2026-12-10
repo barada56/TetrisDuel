@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.SignalR.Client;
+using Tetris.Client.Localization;
 using Tetris.Contracts;
 using Tetris.Core;
 
@@ -32,7 +33,7 @@ public sealed class SignalRGameConnection : IGameConnection
 
         hub.Closed += error =>
         {
-            ConnectionLost?.Invoke(error?.Message ?? "соединение закрыто");
+            ConnectionLost?.Invoke(error?.Message ?? Loc.Get("Net.ConnectionClosed"));
             return Task.CompletedTask;
         };
 

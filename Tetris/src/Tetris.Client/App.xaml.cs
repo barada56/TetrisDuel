@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using Serilog;
 using Tetris.Client.Input;
+using Tetris.Client.Localization;
 using Tetris.Client.Themes;
 using Tetris.Common.Settings;
 using Tetris.Logging;
@@ -31,7 +32,10 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Сначала язык системы: если файл настроек повреждён, сообщение об ошибке будет на понятном языке.
+        Loc.Apply(LanguageNames.Detect());
         var (settings, store) = LoadSettings();
+        Loc.Apply(settings.Language);   // язык из настроек действует на все окна, созданные дальше
         ApplyTheme(settings);
 
         new MenuWindow(new AppState(settings, store)).Show();
@@ -52,7 +56,8 @@ public partial class App : Application
         switch (result.Status)
         {
             case SettingsLoadStatus.Loaded:
-                SettingsLog.Information("Настройки загружены из {Path}, тема {Theme}", store.FilePath, result.Settings.Theme);
+                SettingsLog.Information("Настройки загружены из {Path}, тема {Theme}, язык {Language}",
+                    store.FilePath, result.Settings.Theme, result.Settings.Language);
                 break;
 
             case SettingsLoadStatus.CreatedDefault:
@@ -65,10 +70,8 @@ public partial class App : Application
                 SettingsLog.Warning("Файл настроек {Path} не используется ({Status}): {Errors}",
                     store.FilePath, result.Status, string.Join(" | ", result.Errors));
                 MessageBox.Show(
-                    "Файл настроек содержит ошибки, поэтому используются значения по умолчанию:\n\n• "
-                    + string.Join("\n• ", result.Errors)
-                    + "\n\nИсправьте файл:\n" + store.FilePath,
-                    "Tetris — настройки",
+                    Loc.Format("App.SettingsErrorBody", string.Join("\n• ", result.Errors), store.FilePath),
+                    Loc.Get("App.SettingsErrorTitle"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 break;

@@ -19,6 +19,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <RootNamespace>Tetris.Client</RootNamespace>
+    <!-- Язык ресурсов по умолчанию (Strings.resx — русский); английский лежит в спутниковой сборке en\ -->
+    <NeutralLanguage>ru</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>

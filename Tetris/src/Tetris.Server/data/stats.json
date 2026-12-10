@@ -2,12 +2,18 @@
   "Players": {
     "John_Tetris": {
       "Nick": "John_Tetris",
-      "Wins": 1,
+      "Wins": 2,
       "Losses": 0,
       "Draws": 0
     },
     "Vovchik_Tetris": {
       "Nick": "Vovchik_Tetris",
+      "Wins": 0,
+      "Losses": 1,
+      "Draws": 0
+    },
+    "Ivan_Tetris": {
+      "Nick": "Ivan_Tetris",
       "Wins": 0,
       "Losses": 1,
       "Draws": 0

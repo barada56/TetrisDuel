@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Tetris.Common.Settings;
 
 /// <summary>Названия тем оформления.</summary>
@@ -12,6 +14,26 @@ public static class ThemeNames
         => name != null && All.Contains(name, StringComparer.OrdinalIgnoreCase);
 }
 
+/// <summary>Коды языков интерфейса (ISO 639-1). Русский — язык по умолчанию для ресурсов.</summary>
+public static class LanguageNames
+{
+    public const string Russian = "ru";
+    public const string English = "en";
+
+    public static readonly IReadOnlyList<string> All = new[] { Russian, English };
+
+    public static bool IsKnown(string? name)
+        => name != null && All.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Язык по умолчанию для нового пользователя: русский, если интерфейс системы русский,
+    /// иначе английский. Параметр нужен, чтобы метод можно было проверить тестом.
+    /// </summary>
+    public static string Detect(CultureInfo? uiCulture = null)
+        => (uiCulture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName
+            .Equals(Russian, StringComparison.OrdinalIgnoreCase) ? Russian : English;
+}
+
 /// <summary>Пользовательские настройки клиента. Хранятся в JSON-файле и редактируются вручную или из программы.</summary>
 public sealed class UserSettings
 {
@@ -21,6 +43,9 @@ public sealed class UserSettings
     public int Version { get; set; } = CurrentVersion;
 
     public string Theme { get; set; } = ThemeNames.Dark;
+
+    /// <summary>Язык интерфейса: "ru" или "en". В старых файлах без этого поля берётся язык системы.</summary>
+    public string Language { get; set; } = LanguageNames.Detect();
 
     /// <summary>Адрес сервера для сетевой игры.</summary>
     public string ServerUrl { get; set; } = "http://localhost:5000";

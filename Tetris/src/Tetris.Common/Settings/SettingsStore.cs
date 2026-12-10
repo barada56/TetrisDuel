@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Tetris.Common.Resources;
 
 namespace Tetris.Common.Settings;
 
@@ -59,7 +60,7 @@ public sealed class SettingsStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                errors.Add($"Не удалось создать файл настроек: {ex.Message}");
+                errors.Add(Msg.Get("Store.CreateFailed", ex.Message));
             }
             return new SettingsLoadResult(defaults, SettingsLoadStatus.CreatedDefault, errors);
         }
@@ -72,13 +73,13 @@ public sealed class SettingsStore
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             return new SettingsLoadResult(UserSettings.CreateDefault(), SettingsLoadStatus.CorruptedUsingDefaults,
-                new[] { $"Не удалось прочитать файл настроек: {ex.Message}" });
+                new[] { Msg.Get("Store.ReadFailed", ex.Message) });
         }
 
         if (parsed == null)
         {
             return new SettingsLoadResult(UserSettings.CreateDefault(), SettingsLoadStatus.CorruptedUsingDefaults,
-                new[] { "Файл настроек пуст." });
+                new[] { Msg.Get("Store.Empty") });
         }
 
         Normalize(parsed);

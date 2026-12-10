@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Tetris.Client.Input;
+using Tetris.Client.Localization;
 using Tetris.Client.Themes;
 using Tetris.Common.Settings;
 
@@ -14,20 +15,22 @@ namespace Tetris.Client;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private static readonly Dictionary<string, string> ActionTitles = new()
+    // Элемент выпадающего списка: в файле хранится код ("Dark", "ru"), а пользователь видит перевод.
+    private sealed record Choice(string Value, string Text)
     {
-        [ControlActions.MoveLeft] = "Влево",
-        [ControlActions.MoveRight] = "Вправо",
-        [ControlActions.SoftDrop] = "Мягкий сброс",
-        [ControlActions.HardDrop] = "Жёсткий сброс",
-        [ControlActions.RotateCW] = "Поворот по часовой стрелке",
-        [ControlActions.RotateCCW] = "Поворот против часовой стрелки",
-        [ControlActions.Hold] = "Запас (Hold)",
-        [ControlActions.Pause] = "Пауза",
+        public override string ToString() => Text;
+    }
+
+    // Названия языков пишутся на самих языках и не переводятся: так их найдёт и тот, кто не читает текущий язык.
+    private static readonly Choice[] Languages =
+    {
+        new(LanguageNames.Russian, "Русский"),
+        new(LanguageNames.English, "English"),
     };
 
     private readonly AppState _app;
     private readonly string _originalTheme;
+    private readonly string _originalLanguage;
     private readonly Dictionary<string, Button> _keyButtons = new();
     private UserSettings _working;
     private string? _capturing;
@@ -38,6 +41,7 @@ public partial class SettingsWindow : Window
     {
         _app = app;
         _originalTheme = app.Settings.Theme;
+        _originalLanguage = app.Settings.Language;
         _working = Clone(app.Settings);
 
         InitializeComponent();
@@ -55,6 +59,7 @@ public partial class SettingsWindow : Window
     {
         Version = source.Version,
         Theme = source.Theme,
+        Language = source.Language,
         ServerUrl = source.ServerUrl,
         Nickname = source.Nickname,
         Controls = new Dictionary<string, string>(source.Controls, StringComparer.OrdinalIgnoreCase),
@@ -68,7 +73,7 @@ public partial class SettingsWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
 
-            var title = new TextBlock { Text = ActionTitles[action], VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = Loc.Get("Action." + action), VerticalAlignment = VerticalAlignment.Center };
 
             var button = new Button
             {
@@ -91,9 +96,16 @@ public partial class SettingsWindow : Window
     private void LoadToUi()
     {
         _loading = true;
-        ThemeBox.ItemsSource = ThemeNames.All;
-        ThemeBox.SelectedItem = ThemeNames.All.FirstOrDefault(t => t.Equals(_working.Theme, StringComparison.OrdinalIgnoreCase))
-                                ?? ThemeNames.Dark;
+
+        var themes = ThemeNames.All.Select(t => new Choice(t, Loc.Get("Settings.Theme." + t))).ToList();
+        ThemeBox.ItemsSource = themes;
+        ThemeBox.SelectedItem = themes.FirstOrDefault(t => t.Value.Equals(_working.Theme, StringComparison.OrdinalIgnoreCase))
+                                ?? themes.First(t => t.Value == ThemeNames.Dark);
+
+        LanguageBox.ItemsSource = Languages;
+        LanguageBox.SelectedItem = Languages.FirstOrDefault(l => l.Value.Equals(_working.Language, StringComparison.OrdinalIgnoreCase))
+                                   ?? Languages[0];
+
         ServerBox.Text = _working.ServerUrl;
         NickBox.Text = _working.Nickname;
         ErrorText.Text = "";
@@ -107,7 +119,7 @@ public partial class SettingsWindow : Window
         {
             if (pair.Key == _capturing)
             {
-                pair.Value.Content = "Нажмите клавишу…";
+                pair.Value.Content = Loc.Get("Settings.PressKey");
                 continue;
             }
 
@@ -142,10 +154,10 @@ public partial class SettingsWindow : Window
 
     private void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_loading || ThemeBox.SelectedItem is not string theme) return;
+        if (_loading || ThemeBox.SelectedItem is not Choice theme) return;
 
-        _working.Theme = theme;
-        ThemeManager.Apply(theme);   // предпросмотр сразу
+        _working.Theme = theme.Value;
+        ThemeManager.Apply(theme.Value);   // предпросмотр сразу
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e)
@@ -159,6 +171,7 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         _capturing = null;
+        if (LanguageBox.SelectedItem is Choice language) _working.Language = language.Value;
         _working.ServerUrl = ServerBox.Text.Trim();
         _working.Nickname = NickBox.Text.Trim();
 
@@ -176,11 +189,17 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ErrorText.Text = "Не удалось сохранить настройки: " + ex.Message;
+            ErrorText.Text = Loc.Format("Settings.SaveFailed", ex.Message);
             return;
         }
 
         _saved = true;
+
+        // Тексты окон читаются при их создании, поэтому новый язык включится после перезапуска.
+        if (!string.Equals(_working.Language, _originalLanguage, StringComparison.OrdinalIgnoreCase))
+            MessageBox.Show(this, Loc.Get("Settings.RestartNeeded"), Loc.Get("Settings.Title"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+
         DialogResult = true;
     }
 

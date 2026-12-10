@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Serilog;
+using Tetris.Client.Localization;
 using Tetris.Client.Net;
 using Tetris.Common.Validation;
 using Tetris.Contracts;
@@ -16,7 +17,7 @@ public sealed class LobbyItem
     public LobbyInfo Info { get; }
 
     public string Display =>
-        $"{Info.HostName}   —   уровень растёт каждые {Info.Settings.LinesPerLevel} линий, старт с уровня {Info.Settings.StartLevel}";
+        Loc.Format("Lobby.Item", Info.HostName, Info.Settings.LinesPerLevel, Info.Settings.StartLevel);
 }
 
 /// <summary>
@@ -66,7 +67,7 @@ public partial class LobbyWindow : Window
         if (!Uri.TryCreate(ServerBox.Text.Trim(), UriKind.Absolute, out Uri? serverUri)
             || (serverUri.Scheme != Uri.UriSchemeHttp && serverUri.Scheme != Uri.UriSchemeHttps))
         {
-            ErrorText.Text = "Адрес сервера должен быть вида http://хост:порт";
+            ErrorText.Text = Loc.Get("Lobby.BadServerUrl");
             return;
         }
 
@@ -81,8 +82,17 @@ public partial class LobbyWindow : Window
             if (!login.Ok)
             {
                 NetLog.Warning("Сервер отклонил вход {Nick}: {Error}", nick, login.Error);
-                ErrorText.Text = ErrorTexts.ForError(login.Error)
-                                 + (login.Details.Length > 0 ? " " + string.Join(" ", login.Details) : "");
+                ErrorText.Text = ErrorTexts.ForError(login.Error);
+
+                // Подробности от сервера не показываем: они приходят на языке сервера. Причину ника
+                // объясняем сами, тем же валидатором и на языке интерфейса.
+                if (login.Error == ErrorCodes.InvalidNickname)
+                {
+                    var local = NicknameValidator.Validate(nick);
+                    if (!local.IsValid)
+                        ErrorText.Text += " " + string.Join(" ", local.Errors);
+                }
+
                 await connection.DisposeAsync();
                 SetState(UiState.Disconnected);
                 return;
@@ -100,7 +110,7 @@ public partial class LobbyWindow : Window
         catch (Exception ex)
         {
             NetLog.Warning(ex, "Не удалось подключиться к {Server}", serverUri);
-            ErrorText.Text = "Не удалось подключиться к серверу: " + ex.Message;
+            ErrorText.Text = Loc.Format("Lobby.ConnectFailed", ex.Message);
             await connection.DisposeAsync();
             SetState(UiState.Disconnected);
         }
@@ -161,7 +171,7 @@ public partial class LobbyWindow : Window
         NetLog.Warning("Соединение потеряно: {Reason}", reason);
         _connection = null;
         _lobbies.Clear();
-        ErrorText.Text = "Соединение с сервером потеряно: " + reason;
+        ErrorText.Text = Loc.Format("Lobby.ConnectionLost", reason);
         SetState(UiState.Disconnected);
     }
 
@@ -236,13 +246,13 @@ public partial class LobbyWindow : Window
 
         StatusText.Text = _state switch
         {
-            UiState.Disconnected => "Введите адрес сервера и ник и нажмите «Подключиться».",
-            UiState.Connecting => "Подключение…",
+            UiState.Disconnected => Loc.Get("Lobby.Status.Disconnected"),
+            UiState.Connecting => Loc.Get("Lobby.Status.Connecting"),
             UiState.Browsing => _lobbies.Count == 0
-                ? "Свободных лобби нет. Создайте своё и подождите соперника."
-                : $"Вы вошли как {_nick}. Выберите лобби или создайте своё.",
-            UiState.Hosting => "Лобби создано. Ждём соперника… Если он уже занял другое лобби, нажмите «Отмена».",
-            UiState.InMatch => "Идёт игра.",
+                ? Loc.Get("Lobby.Status.NoLobbies")
+                : Loc.Format("Lobby.Status.Browsing", _nick),
+            UiState.Hosting => Loc.Get("Lobby.Status.Hosting"),
+            UiState.InMatch => Loc.Get("Lobby.Status.InMatch"),
             _ => "",
         };
     }

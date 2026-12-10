@@ -1,17 +1,17 @@
 {
-  // Какие лог-файлы читать (маски). Сжатые архивы .gz не читаются.
+  // Какие лог-файлы читать. Сжатые архивы .gz не читаются
   "Files": [ "logs/server-*.json", "logs/client-*.json" ],
 
-  // О каких уровнях сообщать. «Критические» события Serilog имеют уровень Fatal.
+  // О каких уровнях сообщать
   "Levels": [ "Error", "Fatal" ],
 
   "PollIntervalMs": 1000,
 
-  // Ошибки копятся и уходят одним письмом через столько секунд после первой.
+  // Время накопления ошибок в одно письмо в секундах
   "ThrottleSeconds": 60,
   "MaxEventsPerMail": 20,
 
-  // false: при запуске читаем только новые записи, старые файлы не пересылаем.
+  // false: при запуске читаются только новые записи
   "ReadFromStart": false,
 
   "Smtp": {
@@ -19,7 +19,7 @@
     "Port": 25,
     "EnableSsl": false,
     "User": null,
-    "Password": null,           // лучше задать переменной окружения TETRIS_WATCHER_SMTP_PASSWORD
+    "Password": null,
     "From": "tetris-logwatcher@localhost",
     "To": [ "developer@example.com" ]
   }

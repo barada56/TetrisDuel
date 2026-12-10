@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Tetris.Common.Resources;
 
 namespace Tetris.Common.Validation;
 
@@ -25,17 +26,17 @@ public static class NicknameValidator
 
         if (string.IsNullOrWhiteSpace(nickname))
         {
-            result.Add("Ник не может быть пустым.");
+            result.Add(Msg.Get("Nick.Empty"));
             return result;
         }
 
         if (nickname.Length < MinLength || nickname.Length > MaxLength)
-            result.Add($"Ник должен содержать от {MinLength} до {MaxLength} символов.");
+            result.Add(Msg.Get("Nick.Length", MinLength, MaxLength));
 
         if (!AllowedChars.IsMatch(nickname))
-            result.Add("Ник может содержать только буквы, цифры, «_» и «-» (без пробелов).");
+            result.Add(Msg.Get("Nick.Chars"));
         else if (nickname.Length >= MinLength && !Edges.IsMatch(nickname))
-            result.Add("Ник должен начинаться и заканчиваться буквой или цифрой.");
+            result.Add(Msg.Get("Nick.Edges"));
 
         return result;
     }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- Ресурсы локализации. Ключи в Messages.resx (русский, язык по умолчанию) и Messages.en.resx (английский) должны совпадать. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nick.Empty" xml:space="preserve"><value>The nickname cannot be empty.</value></data>
+  <data name="Nick.Length" xml:space="preserve"><value>The nickname must be {0} to {1} characters long.</value></data>
+  <data name="Nick.Chars" xml:space="preserve"><value>The nickname may contain only letters, digits, “_” and “-” (no spaces).</value></data>
+  <data name="Nick.Edges" xml:space="preserve"><value>The nickname must start and end with a letter or a digit.</value></data>
+  <data name="Settings.Version" xml:space="preserve"><value>Unsupported settings version: {0} (expected {1}).</value></data>
+  <data name="Settings.Theme" xml:space="preserve"><value>Unknown theme “{0}”. Allowed: {1}.</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Unknown language “{0}”. Allowed: {1}.</value></data>
+  <data name="Settings.ServerUrl" xml:space="preserve"><value>The server address must be a full address like http://host:port or https://host.</value></data>
+  <data name="Settings.UnknownAction" xml:space="preserve"><value>Unknown control action “{0}”.</value></data>
+  <data name="Settings.NoKey" xml:space="preserve"><value>No key is assigned to the action “{0}”.</value></data>
+  <data name="Settings.KeyUnknown" xml:space="preserve"><value>The key “{0}” (action “{1}”) does not exist.</value></data>
+  <data name="Settings.KeyReserved" xml:space="preserve"><value>The {0} key is reserved for pause and cannot be assigned to “{1}”.</value></data>
+  <data name="Settings.KeyDuplicate" xml:space="preserve"><value>The key “{0}” is assigned to several actions: {1}.</value></data>
+  <data name="Store.CreateFailed" xml:space="preserve"><value>Could not create the settings file: {0}</value></data>
+  <data name="Store.ReadFailed" xml:space="preserve"><value>Could not read the settings file: {0}</value></data>
+  <data name="Store.Empty" xml:space="preserve"><value>The settings file is empty.</value></data>
+</root>

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using Tetris.Client.Localization;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
@@ -59,8 +60,9 @@ public partial class DuelWindow : Window
 
         MyNameText.Text = myNick;
         OpponentNameText.Text = match.Opponent;
-        StatusText.Text = $"Управление: {_input.Label(ControlActions.MoveLeft)} {_input.Label(ControlActions.MoveRight)}, "
-                          + $"{_input.Label(ControlActions.RotateCW)} — поворот, {_input.Label(ControlActions.HardDrop)} — сброс";
+        StatusText.Text = Loc.Format("Duel.Controls",
+            _input.Label(ControlActions.MoveLeft), _input.Label(ControlActions.MoveRight),
+            _input.Label(ControlActions.RotateCW), _input.Label(ControlActions.HardDrop));
 
         connection.OpponentInputs += OnOpponentInputs;
         connection.MatchEnded += OnMatchEnded;
@@ -70,7 +72,7 @@ public partial class DuelWindow : Window
         _startAt = TimeSpan.FromMilliseconds(match.CountdownMs);
         _lastFrame = _clock.Elapsed;
 
-        ShowOverlay("ГОТОВЬТЕСЬ", $"Соперник: {match.Opponent}", showClose: false);
+        ShowOverlay(Loc.Get("Duel.GetReady"), Loc.Format("Duel.VsOpponent", match.Opponent), showClose: false);
 
         CompositionTarget.Rendering += OnRendering;
         Deactivated += (_, _) => _input.Reset();
@@ -101,7 +103,7 @@ public partial class DuelWindow : Window
             if (_result != null) return;
             _connectionLost = true;
             NetLog.Warning("Связь потеряна во время матча {MatchId}: {Reason}", _match.MatchId, reason);
-            ShowOverlay("СВЯЗЬ ПОТЕРЯНА", "Соединение с сервером оборвалось. Матч будет засчитан как поражение.", showClose: true);
+            ShowOverlay(Loc.Get("Duel.ConnectionLostTitle"), Loc.Get("Duel.ConnectionLostHint"), showClose: true);
             SurrenderButton.IsEnabled = false;
         }));
 
@@ -139,7 +141,7 @@ public partial class DuelWindow : Window
         if (seconds == _lastCountdown) return;
 
         _lastCountdown = seconds;
-        ShowOverlay(seconds.ToString(), $"Соперник: {_match.Opponent}", showClose: false);
+        ShowOverlay(seconds.ToString(), Loc.Format("Duel.VsOpponent", _match.Opponent), showClose: false);
     }
 
     private void StartPlaying()
@@ -172,7 +174,7 @@ public partial class DuelWindow : Window
             if (!_ownGameOverShown)
             {
                 _ownGameOverShown = true;
-                StatusText.Text = "Вы проиграли. Ждём подтверждения от сервера…";
+                StatusText.Text = Loc.Get("Duel.YouLost");
                 NetLog.Information("Матч {MatchId}: моя игра закончилась, счёт {Score}", _match.MatchId, _session.Own.Score);
             }
         }
@@ -212,7 +214,7 @@ public partial class DuelWindow : Window
         LinesText.Text = _session.Own.Lines.ToString();
         LevelText.Text = _session.Own.Level.ToString();
 
-        OpponentStatsText.Text = $"Счёт {_session.Opponent.State.Score:N0}   ·   линии {_session.Opponent.State.Lines}";
+        OpponentStatsText.Text = Loc.Format("Duel.OpponentStats", _session.Opponent.State.Score, _session.Opponent.State.Lines);
     }
 
     private void ShowOverlay(string title, string hint, bool showClose)
@@ -229,9 +231,11 @@ public partial class DuelWindow : Window
 
         bool draw = dto.Winner == null;
         bool won = string.Equals(dto.Winner, _myNick, StringComparison.OrdinalIgnoreCase);
-        string title = draw ? "НИЧЬЯ" : won ? "ПОБЕДА" : "ПОРАЖЕНИЕ";
+        string title = draw ? Loc.Get("Duel.Draw") : won ? Loc.Get("Duel.Win") : Loc.Get("Duel.Lose");
 
-        NetLog.Information("Матч {MatchId} закончен: {Title}, причина {Reason}", dto.MatchId, title, dto.Reason);
+        // В лог пишем нейтральный код исхода, а не переведённый заголовок: логи не зависят от языка интерфейса.
+        string outcome = draw ? "draw" : won ? "win" : "loss";
+        NetLog.Information("Матч {MatchId} закончен: {Outcome}, причина {Reason}", dto.MatchId, outcome, dto.Reason);
 
         ShowOverlay(title, ErrorTexts.ForReason(dto.Reason), showClose: true);
         SurrenderButton.IsEnabled = false;
@@ -286,7 +290,7 @@ public partial class DuelWindow : Window
         if (_result != null || _connectionLost) return;
 
         MessageBoxResult answer = MessageBox.Show(
-            this, "Сдаться? Матч будет засчитан как поражение.", "Дуэль",
+            this, Loc.Get("Duel.SurrenderQuestion"), Loc.Get("Duel.Title"),
             MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (answer != MessageBoxResult.Yes || _result != null) return;

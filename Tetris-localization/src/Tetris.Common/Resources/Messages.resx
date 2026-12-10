@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- Ресурсы локализации. Ключи в Messages.resx (русский, язык по умолчанию) и Messages.en.resx (английский) должны совпадать. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nick.Empty" xml:space="preserve"><value>Ник не может быть пустым.</value></data>
+  <data name="Nick.Length" xml:space="preserve"><value>Ник должен содержать от {0} до {1} символов.</value></data>
+  <data name="Nick.Chars" xml:space="preserve"><value>Ник может содержать только буквы, цифры, «_» и «-» (без пробелов).</value></data>
+  <data name="Nick.Edges" xml:space="preserve"><value>Ник должен начинаться и заканчиваться буквой или цифрой.</value></data>
+  <data name="Settings.Version" xml:space="preserve"><value>Неподдерживаемая версия настроек: {0} (ожидается {1}).</value></data>
+  <data name="Settings.Theme" xml:space="preserve"><value>Неизвестная тема «{0}». Допустимо: {1}.</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Неизвестный язык «{0}». Допустимо: {1}.</value></data>
+  <data name="Settings.ServerUrl" xml:space="preserve"><value>Адрес сервера должен быть полным адресом вида http://хост:порт или https://хост.</value></data>
+  <data name="Settings.UnknownAction" xml:space="preserve"><value>Неизвестное действие управления «{0}».</value></data>
+  <data name="Settings.NoKey" xml:space="preserve"><value>Для действия «{0}» не назначена клавиша.</value></data>
+  <data name="Settings.KeyUnknown" xml:space="preserve"><value>Клавиша «{0}» (действие «{1}») не существует.</value></data>
+  <data name="Settings.KeyReserved" xml:space="preserve"><value>Клавиша {0} зарезервирована для паузы и не может быть назначена на «{1}».</value></data>
+  <data name="Settings.KeyDuplicate" xml:space="preserve"><value>Клавиша «{0}» назначена сразу на несколько действий: {1}.</value></data>
+  <data name="Store.CreateFailed" xml:space="preserve"><value>Не удалось создать файл настроек: {0}</value></data>
+  <data name="Store.ReadFailed" xml:space="preserve"><value>Не удалось прочитать файл настроек: {0}</value></data>
+  <data name="Store.Empty" xml:space="preserve"><value>Файл настроек пуст.</value></data>
+</root>

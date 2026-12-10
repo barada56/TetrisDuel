@@ -5,12 +5,7 @@ using Tetris.Common.Auditing;
 
 namespace Tetris.Logging;
 
-/// <summary>
-/// Журнал аудита в отдельном JSON-файле. Это независимый логгер Serilog со своим файлом,
-/// поэтому записи аудита не смешиваются с обычными логами и не зависят от их уровня.
-/// Параметры (путь, размер файла, число хранимых файлов) берутся из секции «Audit» в appsettings.json.
-/// Каждая запись содержит время, пользователя, действие и признак успешности.
-/// </summary>
+// Логи аудита пишутся в отдельный файл. У всех записей уровень information.
 public sealed class SerilogAuditLogger : IAuditLogger, IDisposable
 {
     private readonly Serilog.Core.Logger _logger;
@@ -20,15 +15,15 @@ public sealed class SerilogAuditLogger : IAuditLogger, IDisposable
         IConfigurationSection section = configuration.GetSection("Audit");
 
         string path = section["Path"] ?? "logs/audit-.json";
-        long sizeLimit = long.TryParse(section["FileSizeLimitBytes"], out long size) ? size : 10L * 1024 * 1024;
-        int retained = int.TryParse(section["RetainedFileCountLimit"], out int count) ? count : 30;
+        long sizeLimit = long.TryParse(section["FileSizeLimitBytes"], out long size) ? size : 10L * 1024 * 1024; // 10 МБ
+        int retained = int.TryParse(section["RetainedFileCountLimit"], out int count) ? count : 30; // 30 файлов
 
         _logger = new LoggerConfiguration()
             .MinimumLevel.Information()
             .WriteTo.Async(sink => sink.File(
                 new RenderedCompactJsonFormatter(),
                 path,
-                rollingInterval: RollingInterval.Day,
+                rollingInterval: RollingInterval.Day, // 1 день
                 fileSizeLimitBytes: sizeLimit,
                 rollOnFileSizeLimit: true,
                 retainedFileCountLimit: retained,

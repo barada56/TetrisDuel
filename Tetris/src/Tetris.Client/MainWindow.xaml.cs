@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Tetris.Client.Localization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -78,13 +79,13 @@ public partial class MainWindow : Window
     {
         ControlsPanel.Children.Clear();
 
-        AddHint($"{_input.Label(ControlActions.MoveLeft)} {_input.Label(ControlActions.MoveRight)}  Движение");
-        AddHint($"{_input.Label(ControlActions.RotateCW)}  Поворот");
-        AddHint($"{_input.Label(ControlActions.RotateCCW)}  Поворот назад");
-        AddHint($"{_input.Label(ControlActions.SoftDrop)}  Мягкий сброс");
-        AddHint($"{_input.Label(ControlActions.HardDrop)}  Жёсткий сброс");
-        AddHint($"{_input.Label(ControlActions.Hold)}  Hold");
-        AddHint($"{_input.Label(ControlActions.Pause)}  Пауза");
+        AddHint($"{_input.Label(ControlActions.MoveLeft)} {_input.Label(ControlActions.MoveRight)}  {Loc.Get("Game.Hint.Move")}");
+        AddHint($"{_input.Label(ControlActions.RotateCW)}  {Loc.Get("Game.Hint.Rotate")}");
+        AddHint($"{_input.Label(ControlActions.RotateCCW)}  {Loc.Get("Game.Hint.RotateBack")}");
+        AddHint($"{_input.Label(ControlActions.SoftDrop)}  {Loc.Get("Action.SoftDrop")}");
+        AddHint($"{_input.Label(ControlActions.HardDrop)}  {Loc.Get("Action.HardDrop")}");
+        AddHint($"{_input.Label(ControlActions.Hold)}  {Loc.Get("Game.Hint.Hold")}");
+        AddHint($"{_input.Label(ControlActions.Pause)}  {Loc.Get("Action.Pause")}");
     }
 
     private void AddHint(string text)
@@ -165,11 +166,11 @@ public partial class MainWindow : Window
             "Игра окончена: счёт {Score}, линии {Lines}, уровень {Level}, фигур {Pieces}, тиков {Ticks}",
             _game.Score, _game.Lines, _game.Level, _game.PiecesLocked, _game.TickCount);
 
-        OverlayTitle.Text = "GAME OVER";
-        OverlayHint.Text = $"Счёт: {_game.Score:N0}\nЛинии: {_game.Lines}\n\nENTER — новая игра";
+        OverlayTitle.Text = Loc.Get("Game.OverTitle");
+        OverlayHint.Text = Loc.Format("Game.OverHint", _game.Score, _game.Lines);
         PauseOverlay.Visibility = Visibility.Visible;
 
-        PauseButton.Content = "Игра окончена";
+        PauseButton.Content = Loc.Get("Game.OverButton");
         PauseButton.IsEnabled = false;
     }
 
@@ -244,16 +245,16 @@ public partial class MainWindow : Window
 
         _isPaused = !_isPaused;
 
-        OverlayTitle.Text = "ПАУЗА";
-        OverlayHint.Text = $"Нажмите {KeyParser.Label(_input.PauseKey)} для продолжения";
+        OverlayTitle.Text = Loc.Get("Game.Paused");
+        OverlayHint.Text = Loc.Format("Game.PauseHint", KeyParser.Label(_input.PauseKey));
 
         PauseOverlay.Visibility = _isPaused
             ? Visibility.Visible
             : Visibility.Collapsed;
 
         PauseButton.Content = _isPaused
-            ? "Продолжить"
-            : "Пауза";
+            ? Loc.Get("Game.Resume")
+            : Loc.Get("Action.Pause");
 
         _lastFrame = _clock.Elapsed;
 
@@ -293,7 +294,7 @@ public partial class MainWindow : Window
         _lastFrame = _clock.Elapsed;
 
         PauseOverlay.Visibility = Visibility.Collapsed;
-        PauseButton.Content = "Пауза";
+        PauseButton.Content = Loc.Get("Action.Pause");
         PauseButton.IsEnabled = true;
 
         RenderGame();
