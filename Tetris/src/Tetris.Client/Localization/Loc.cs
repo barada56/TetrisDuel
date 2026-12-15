@@ -4,12 +4,10 @@ using Tetris.Common.Settings;
 
 namespace Tetris.Client.Localization;
 
-/// <summary>
-/// Локализация интерфейса. Тексты лежат в Resources/Strings.resx (русский, язык по умолчанию)
-/// и Resources/Strings.en.resx (английский). Язык выбирается один раз при запуске (<see cref="Apply"/>):
-/// после смены языка в настройках нужен перезапуск, поэтому тексты в окнах читаются один раз при создании окна.
-/// Технические сообщения (логи, исключения) не переводятся — они предназначены для разработчика.
-/// </summary>
+// Локализация. Файлы ресурсов - Tetris.Client\Resources\, Tetris.Common\Resources\
+// При запуске приложения считывается язык и регион системы, применяется один раз перед отрисовкой окон
+// Изменить язык можно в settings.json или в настройках. Язык интерфейса поменяется только при повторном запуске приложения
+
 public static class Loc
 {
     private static readonly ResourceManager Resources =
@@ -22,7 +20,8 @@ public static class Loc
     public static void Apply(string? language)
     {
         string code = LanguageNames.IsKnown(language) ? language!.ToLowerInvariant() : LanguageNames.Detect();
-        var culture = CultureInfo.GetCultureInfo(code == LanguageNames.Russian ? "ru-RU" : "en-US");
+        // делает русский языком по умолчанию
+        var culture = CultureInfo.GetCultureInfo(code == LanguageNames.English ? "en-US" : "ru-RU");
 
         // Default* действуют на потоки, которые создаются позже; текущий поток настраиваем отдельно.
         CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -31,7 +30,8 @@ public static class Loc
         CultureInfo.CurrentUICulture = culture;
     }
 
-    /// <summary>Текст по ключу на текущем языке. Если ключа нет, возвращает «[ключ]» — это сразу видно на экране.</summary>
+    // Метод, используемый для заполнения всех мест с локализируемым текстом
+    // Если нет текста для заданного ключа, возвращает [ключ], что сразу видно при проверке
     public static string Get(string key)
     {
         try
