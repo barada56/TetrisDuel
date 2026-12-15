@@ -50,7 +50,8 @@ public static class SettingsValidator
         {
             if (!controls.TryGetValue(action, out var key) || string.IsNullOrWhiteSpace(key))
             {
-                result.Add(Msg.Get("Settings.NoKey", action));
+                if (!ControlActions.IsOptional(action))
+                    result.Add(Msg.Get("Settings.NoKey", action));
                 continue;
             }
 

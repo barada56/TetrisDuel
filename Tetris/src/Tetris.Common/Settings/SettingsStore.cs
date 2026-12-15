@@ -1,5 +1,5 @@
-using System.Text.Json;
 using Tetris.Common.Resources;
+using System.Text.Json;
 
 namespace Tetris.Common.Settings;
 
@@ -115,7 +115,14 @@ public sealed class SettingsStore
             controls[pair.Key] = pair.Value;
 
         foreach (var pair in ControlActions.CreateDefaults())
-            controls.TryAdd(pair.Key, pair.Value);
+        {
+            if (controls.ContainsKey(pair.Key)) continue;
+
+            // Новая необязательная клавиша не должна отнимать клавишу, которую пользователь уже занял другим действием.
+            bool taken = ControlActions.IsOptional(pair.Key)
+                         && controls.Values.Any(v => string.Equals(v, pair.Value, StringComparison.OrdinalIgnoreCase));
+            controls[pair.Key] = taken ? "" : pair.Value;
+        }
 
         settings.Controls = controls;
     }

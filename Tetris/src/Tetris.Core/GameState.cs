@@ -18,6 +18,14 @@ public sealed class GameState
     public const int SpawnY = 1;
 
     /// <summary>Сырое поле: [y, x], y = 0 — верх (скрытая зона). 0 = пусто, иначе (int)PieceKind.</summary>
+    public const int TicksPerSecond = 60;
+
+    /// <summary>Сколько тиков фигура может стоять на опоре, прежде чем зафиксируется (0,5 с, как в Tetr.io).</summary>
+    public const int LockDelayTicks = 30;
+
+    /// <summary>Сколько раз сдвиг или поворот на опоре могут «продлить» задержку (затем фигура фиксируется в любом случае).</summary>
+    public const int MaxLockResets = 15;
+
     internal readonly int[,] Field = new int[Height, Width];
 
     private readonly XorShift64 _rng;
@@ -29,6 +37,9 @@ public sealed class GameState
     private bool _holdLocked;      // нельзя холдить дважды подряд
     private PieceKind? _injected;  // тестовый перехват следующей фигуры
     private int _gravityCounter;
+    private int _lockTimer;        // сколько тиков подряд фигура стоит на опоре
+    private int _lockResets;       // сколько раз сдвиг/поворот сбросили таймер
+    private int _lowestY = SpawnY; // самая низкая строка, до которой фигура уже опускалась
 
     public long Score { get; private set; }
     public int Lines { get; private set; }
@@ -39,6 +50,18 @@ public sealed class GameState
     public int Level => Settings.StartLevel + Lines / Settings.LinesPerLevel;
     public int TickCount { get; private set; }
     public bool IsGameOver { get; private set; }
+
+    /// <summary>Длительность партии в тиках (0 — без ограничения).</summary>
+    public int TimeLimitTicks => Settings.TimeLimitSeconds * TicksPerSecond;
+
+    /// <summary>Время партии вышло. Очки больше не начисляются.</summary>
+    public bool IsTimeUp => TimeLimitTicks > 0 && TickCount >= TimeLimitTicks;
+
+    /// <summary>Партия закончилась: поле заполнено или вышло время.</summary>
+    public bool IsFinished => IsGameOver || IsTimeUp;
+
+    /// <summary>Фигура стоит на опоре (внизу поля или на другой фигуре) и скоро зафиксируется.</summary>
+    public bool IsOnGround => IsGrounded();
 
     public PieceKind? HeldPiece => _held;
     /// <summary>Следующая фигура в очереди для предпросмотра.</summary>
@@ -79,10 +102,10 @@ public sealed class GameState
 
     // ------------------------------------------------------------------ тик
 
-    /// <summary>Один тик симуляции: сначала применяем вводы, потом гравитация.</summary>
+    /// <summary>Один тик симуляции: сначала применяем вводы, потом гравитация и задержка приземления.</summary>
     public void Tick(IReadOnlyList<PlayerAction> actions)
     {
-        if (IsGameOver) return;
+        if (IsFinished) return;
 
         foreach (var action in actions)
         {
@@ -102,8 +125,10 @@ public sealed class GameState
         if (_gravityCounter >= FallIntervalTicks)
         {
             _gravityCounter = 0;
-            TryFallOneRow(); // если упёрлась — зафиксируется внутри
+            TryFallOneRow();
         }
+
+        UpdateLockDelay();
 
         TickCount++;
     }
@@ -120,6 +145,7 @@ public sealed class GameState
             case PlayerAction.MoveLeft: TryMove(dx: -1, dy: 0); break;
             case PlayerAction.MoveRight: TryMove(dx: 1, dy: 0); break;
             case PlayerAction.SoftDrop:
+                // Мягкий сброс двигает фигуру вниз, но не фиксирует: на опоре работает задержка приземления.
                 if (TryFallOneRow()) Score += 1; // +1 за строку мягкого сброса
                 break;
             case PlayerAction.HardDrop:
@@ -148,20 +174,54 @@ public sealed class GameState
     {
         var moved = _current with { X = _current.X + dx, Y = _current.Y + dy };
         if (Collides(moved)) return false;
-        _current = moved;
+        Place(moved);
         return true;
     }
 
-    private bool TryFallOneRow()
+    private bool TryFallOneRow() => TryMove(dx: 0, dy: 1);
+
+    private bool IsGrounded() => Collides(_current with { Y = _current.Y + 1 });
+
+    /// <summary>
+    /// Ставит фигуру на новое место и ведёт учёт задержки приземления (как в Tetr.io):
+    /// если фигура опустилась ниже, чем когда-либо, счётчики обнуляются; если она сдвинулась или повернулась
+    /// на опоре, таймер сбрасывается — но не больше <see cref="MaxLockResets"/> раз.
+    /// </summary>
+    private void Place(ActivePiece piece)
     {
-        var below = _current with { Y = _current.Y + 1 };
-        if (Collides(below))
+        _current = piece;
+
+        if (piece.Y > _lowestY)
         {
-            LockCurrentPiece();
-            return false;
+            _lowestY = piece.Y;
+            _lockResets = 0;
+            _lockTimer = 0;
         }
-        _current = below;
-        return true;
+        else if (IsGrounded() && _lockResets < MaxLockResets)
+        {
+            _lockTimer = 0;
+            _lockResets++;
+        }
+    }
+
+    /// <summary>Пока фигура стоит на опоре, таймер растёт; по истечении <see cref="LockDelayTicks"/> она фиксируется.</summary>
+    private void UpdateLockDelay()
+    {
+        if (!IsGrounded())
+        {
+            _lockTimer = 0;
+            return;
+        }
+
+        if (++_lockTimer >= LockDelayTicks)
+            LockCurrentPiece();
+    }
+
+    private void ResetLockState()
+    {
+        _lockTimer = 0;
+        _lockResets = 0;
+        _lowestY = _current.Y;
     }
 
     private void TryRotate(int direction)
@@ -180,7 +240,7 @@ public sealed class GameState
             };
             if (!Collides(rotated))
             {
-                _current = rotated;
+                Place(rotated);
                 return;
             }
         }
@@ -194,6 +254,7 @@ public sealed class GameState
         {
             _held = _current.Kind;
             _current = new ActivePiece(heldKind, Rotation: 0, X: SpawnX(heldKind), Y: SpawnY);
+            ResetLockState();
             if (Collides(_current)) IsGameOver = true;
         }
         else
@@ -266,6 +327,7 @@ public sealed class GameState
         _current = new ActivePiece(kind, Rotation: 0, X: SpawnX(kind), Y: SpawnY);
         _holdLocked = false;
         _gravityCounter = 0;
+        ResetLockState();
         if (Collides(_current)) IsGameOver = true;
     }
 

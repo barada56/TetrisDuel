@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Tetris.Common\Tetris.Common.csproj" />
@@ -20,7 +20,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <RootNamespace>Tetris.Client</RootNamespace>
-    <!-- Язык ресурсов по умолчанию (Strings.resx — русский); английский лежит в спутниковой сборке en\ -->
+    <!-- Strings.resx — русский язык по умолчанию; английские ресурсы собираются в en. -->
     <NeutralLanguage>ru</NeutralLanguage>
   </PropertyGroup>
 

@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using Tetris.Common.Resources;
+using System.Text.RegularExpressions;
 
 namespace Tetris.Common.Validation;
 

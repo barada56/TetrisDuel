@@ -41,16 +41,16 @@ public sealed class DuelSession
     /// <summary>Зеркало игры соперника.</summary>
     public BatchSimulator Opponent { get; }
 
-    /// <summary>Один тик моей игры. После конца игры тики не выполняются.</summary>
+    /// <summary>Один тик моей игры. После конца партии (поле заполнено или время вышло) тики не выполняются.</summary>
     public void Tick(IReadOnlyList<PlayerAction> actions)
     {
-        if (!Own.IsGameOver)
+        if (!Own.IsFinished)
             Own.Tick(actions);
     }
 
-    /// <summary>Пора ли отправлять пакет: накопилось несколько тиков либо игра закончилась и конец ещё не отправлен.</summary>
+    /// <summary>Пора ли отправлять пакет: накопилось несколько тиков либо партия закончилась и конец ещё не отправлен.</summary>
     public bool IsBatchDue => Own.TickCount - _sentUpTo >= SendIntervalTicks
-                              || (Own.IsGameOver && Own.TickCount > _sentUpTo);
+                              || (Own.IsFinished && Own.TickCount > _sentUpTo);
 
     /// <summary>Забирает всё, что ещё не отправлено. Возвращает null, если новых тиков нет.</summary>
     public OutgoingBatch? TakeBatch()

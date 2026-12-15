@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.SignalR.Client;
 using Tetris.Client.Localization;
+using Microsoft.AspNetCore.SignalR.Client;
 using Tetris.Contracts;
 using Tetris.Core;
 
@@ -65,5 +65,5 @@ public sealed class SignalRGameConnection : IGameConnection
             await _hub.DisposeAsync();
     }
 
-    private HubConnection Hub => _hub ?? throw new InvalidOperationException("Нет подключения к серверу.");
+    private HubConnection Hub => _hub ?? throw new InvalidOperationException(Loc.Get("Net.NotConnected"));
 }

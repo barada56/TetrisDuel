@@ -1,10 +1,10 @@
-﻿using System.Diagnostics;
-using Tetris.Client.Localization;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Serilog;
 using Tetris.Client.Input;
+using Tetris.Client.Localization;
 using Tetris.Client.Rendering;
 using Tetris.Common.Settings;
 using Tetris.Core;
@@ -80,7 +80,10 @@ public partial class MainWindow : Window
         ControlsPanel.Children.Clear();
 
         AddHint($"{_input.Label(ControlActions.MoveLeft)} {_input.Label(ControlActions.MoveRight)}  {Loc.Get("Game.Hint.Move")}");
-        AddHint($"{_input.Label(ControlActions.RotateCW)}  {Loc.Get("Game.Hint.Rotate")}");
+        string rotate = _input.Label(ControlActions.RotateCW);
+        if (_input.IsBound(ControlActions.RotateCWAlt))
+            rotate += " / " + _input.Label(ControlActions.RotateCWAlt);
+        AddHint($"{rotate}  {Loc.Get("Game.Hint.Rotate")}");
         AddHint($"{_input.Label(ControlActions.RotateCCW)}  {Loc.Get("Game.Hint.RotateBack")}");
         AddHint($"{_input.Label(ControlActions.SoftDrop)}  {Loc.Get("Action.SoftDrop")}");
         AddHint($"{_input.Label(ControlActions.HardDrop)}  {Loc.Get("Action.HardDrop")}");

@@ -35,7 +35,7 @@ public class SettingsStoreTests
             var store = new SettingsStore(path, IsKnownKey);
             var settings = UserSettings.CreateDefault();
             settings.Theme = "Light";
-            settings.Controls[ControlActions.Hold] = "X";
+            settings.Controls[ControlActions.Hold] = "V";
             settings.ServerUrl = "http://example.org:6000";
             settings.Nickname = "Vitalii";
             store.Save(settings);
@@ -43,7 +43,7 @@ public class SettingsStoreTests
             var loaded = store.Load();
             Assert.Equal(SettingsLoadStatus.Loaded, loaded.Status);
             Assert.Equal("Light", loaded.Settings.Theme);
-            Assert.Equal("X", loaded.Settings.Controls[ControlActions.Hold]);
+            Assert.Equal("V", loaded.Settings.Controls[ControlActions.Hold]);
             Assert.Equal("http://example.org:6000", loaded.Settings.ServerUrl);
             Assert.Equal("Vitalii", loaded.Settings.Nickname);
         });
@@ -117,6 +117,38 @@ public class SettingsStoreTests
             var settings = UserSettings.CreateDefault();
             settings.Theme = "Neon";
             Assert.Throws<InvalidOperationException>(() => new SettingsStore(path, IsKnownKey).Save(settings));
+        });
+    }
+
+    [Fact]
+    public void OldSettingsFile_GetsTheNewXRotationKey()
+    {
+        WithTempFile(path =>
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // Файл, созданный до появления дополнительной клавиши поворота.
+            File.WriteAllText(path, "{ \"Version\": 1, \"Theme\": \"Dark\", \"Controls\": { \"MoveLeft\": \"Left\", \"MoveRight\": \"Right\", "
+                + "\"SoftDrop\": \"Down\", \"HardDrop\": \"Space\", \"RotateCW\": \"Up\", \"RotateCCW\": \"Z\", \"Hold\": \"C\", \"Pause\": \"P\" } }");
+
+            var result = new SettingsStore(path, IsKnownKey).Load();
+            Assert.Equal(SettingsLoadStatus.Loaded, result.Status);
+            Assert.Equal("X", result.Settings.Controls[ControlActions.RotateCWAlt]);
+        });
+    }
+
+    [Fact]
+    public void OldSettingsFile_WhereXIsAlreadyTaken_KeepsTheUsersChoice()
+    {
+        WithTempFile(path =>
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "{ \"Version\": 1, \"Theme\": \"Dark\", \"Controls\": { \"MoveLeft\": \"Left\", \"MoveRight\": \"Right\", "
+                + "\"SoftDrop\": \"Down\", \"HardDrop\": \"Space\", \"RotateCW\": \"Up\", \"RotateCCW\": \"Z\", \"Hold\": \"X\", \"Pause\": \"P\" } }");
+
+            var result = new SettingsStore(path, IsKnownKey).Load();
+            Assert.Equal(SettingsLoadStatus.Loaded, result.Status);              // файл не отвергнут из-за конфликта
+            Assert.Equal("X", result.Settings.Controls[ControlActions.Hold]);    // выбор пользователя сохранён
+            Assert.Equal("", result.Settings.Controls[ControlActions.RotateCWAlt]);
         });
     }
 }

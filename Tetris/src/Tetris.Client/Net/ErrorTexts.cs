@@ -1,11 +1,11 @@
-﻿using Tetris.Client.Localization;
+using Tetris.Client.Localization;
 using Tetris.Contracts;
 
 namespace Tetris.Client.Net;
 
 /// <summary>
-/// Тексты для пользователя. Сервер присылает только коды ошибок, а формулировки живут на клиенте
-/// (в Resources/Strings.resx) — поэтому их можно менять и переводить, не трогая сервер.
+/// Тексты для пользователя. Сервер присылает только коды ошибок, а формулировки живут на клиенте —
+/// поэтому их можно менять и переводить, не трогая сервер.
 /// </summary>
 public static class ErrorTexts
 {
@@ -28,6 +28,7 @@ public static class ErrorTexts
     public static string ForReason(string? reason) => reason switch
     {
         EndReasons.GameOver => Loc.Get("Reason.GameOver"),
+        EndReasons.TimeUp => Loc.Get("Reason.TimeUp"),
         EndReasons.Disconnected => Loc.Get("Reason.Disconnected"),
         EndReasons.Surrender => Loc.Get("Reason.Surrender"),
         EndReasons.Timeout => Loc.Get("Reason.Timeout"),

@@ -5,11 +5,16 @@ using Tetris.Common.LogFiles;
 
 namespace Tetris.Logging;
 
-// Хук активируется при достижении условия завершённости файла
-// Хук занимается архивацией старых логов в .gz и удалением слишком старых архивов
+/// <summary>
+/// Сжимает завершённые лог-файлы. Serilog при достижении лимита размера или смене суток сам
+/// переименовывает файл и создаёт новый; в момент создания нового файла этот хук сжимает
+/// все предыдущие файлы (client-*.json → client-*.json.gz) и удаляет слишком старые архивы.
+/// Подключается в appsettings.json: "hooks": "Tetris.Logging.GzipRollHooks::Instance, Tetris.Logging".
+/// </summary>
 public sealed class GzipRollHooks : FileLifecycleHooks
 {
-    public static readonly TimeSpan ArchiveRetention = TimeSpan.FromDays(30); // 30 дней - слишком старый архив
+    /// <summary>Архивы старше этого срока удаляются.</summary>
+    public static readonly TimeSpan ArchiveRetention = TimeSpan.FromDays(30);
 
     public static GzipRollHooks Instance { get; } = new();
 
@@ -26,7 +31,7 @@ public sealed class GzipRollHooks : FileLifecycleHooks
         }
         catch (Exception ex)
         {
-            // Сбой архивации не должен мешать записи логов
+            // Сбой архивации не должен мешать записи логов.
             SelfLog.WriteLine("Не удалось сжать старые лог-файлы: {0}", ex);
         }
 

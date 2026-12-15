@@ -14,7 +14,9 @@ public static class ThemeNames
         => name != null && All.Contains(name, StringComparer.OrdinalIgnoreCase);
 }
 
-/// <summary>Коды языков интерфейса (ISO 639-1). Русский — язык по умолчанию для ресурсов.</summary>
+
+
+/// <summary>Поддерживаемые языки интерфейса.</summary>
 public static class LanguageNames
 {
     public const string Russian = "ru";
@@ -25,10 +27,7 @@ public static class LanguageNames
     public static bool IsKnown(string? name)
         => name != null && All.Contains(name, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Язык по умолчанию для нового пользователя: русский, если интерфейс системы русский,
-    /// иначе английский. Параметр нужен, чтобы метод можно было проверить тестом.
-    /// </summary>
+    /// <summary>Для русской системы выбирается русский, для остальных — английский.</summary>
     public static string Detect(CultureInfo? uiCulture = null)
         => (uiCulture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName
             .Equals(Russian, StringComparison.OrdinalIgnoreCase) ? Russian : English;
@@ -44,7 +43,7 @@ public sealed class UserSettings
 
     public string Theme { get; set; } = ThemeNames.Dark;
 
-    /// <summary>Язык интерфейса: "ru" или "en". В старых файлах без этого поля берётся язык системы.</summary>
+    /// <summary>Язык интерфейса ("ru" или "en"). В старых settings.json применяется язык системы.</summary>
     public string Language { get; set; } = LanguageNames.Detect();
 
     /// <summary>Адрес сервера для сетевой игры.</summary>

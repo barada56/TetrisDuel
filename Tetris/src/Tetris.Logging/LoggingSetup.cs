@@ -4,12 +4,17 @@ using Serilog.Formatting.Compact;
 
 namespace Tetris.Logging;
 
-// Инициализация логгеров для клиента и сервера
-// Параметры логгера Serilog берутся из appconfig.json при запуске программы
-// Также файл конфигурации проверяется в режиме runtime, чтобы можно было менять уровни логирования без пересборки проекта
+/// <summary>
+/// Единая настройка логирования для клиента и (в будущем) сервера.
+/// Всё поведение — уровни, файлы, ротация, формат — задаётся в appsettings.json
+/// (секция «Serilog»), поэтому менять его можно без перекомпиляции.
+/// Файл отслеживается: уровни логирования меняются прямо во время работы программы.
+/// Любой параметр можно переопределить переменной окружения с префиксом TETRIS_,
+/// например TETRIS_Serilog__MinimumLevel__Default=Debug.
+/// </summary>
 public static class LoggingSetup
 {
-    // Ссылка на конфиг записывается в поле, чтобы наблюдение за файлом конфигурации не прекратилось при сборке мусора
+    // Держим ссылку, чтобы наблюдение за файлом конфигурации не прекратилось при сборке мусора.
     private static IConfigurationRoot? _configuration;
 
     public static void Initialize(string? baseDirectory = null)
@@ -31,8 +36,8 @@ public static class LoggingSetup
             }
             catch (Exception ex)
             {
+                // Ошибка в конфигурации не должна ронять программу: работаем с настройками по умолчанию.
                 configurationError = ex;
-                // При ошибке в конфиге применяются значения по умолчанию
                 loggerConfiguration = CreateFallbackConfiguration();
             }
         }
@@ -47,7 +52,7 @@ public static class LoggingSetup
             Log.Error(configurationError, "Конфигурация логирования некорректна, используются параметры по умолчанию");
     }
 
-    // При завершении программы буфер сбрасывается в файл и закрывается поток
+    /// <summary>Дописывает буфер и закрывает файлы. Вызывать при завершении программы.</summary>
     public static void Shutdown() => Log.CloseAndFlush();
 
     private static LoggerConfiguration CreateFallbackConfiguration() => new LoggerConfiguration()

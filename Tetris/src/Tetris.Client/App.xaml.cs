@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Serilog;
 using Tetris.Client.Input;
 using Tetris.Client.Localization;
@@ -32,10 +32,10 @@ public partial class App : Application
 
         base.OnStartup(e);
 
-        // Сначала язык системы: если файл настроек повреждён, сообщение об ошибке будет на понятном языке.
+        // Сначала язык системы: сообщения об ошибках настроек будут понятны даже при повреждённом файле.
         Loc.Apply(LanguageNames.Detect());
         var (settings, store) = LoadSettings();
-        Loc.Apply(settings.Language);   // язык из настроек действует на все окна, созданные дальше
+        Loc.Apply(settings.Language);
         ApplyTheme(settings);
 
         new MenuWindow(new AppState(settings, store)).Show();
@@ -56,8 +56,7 @@ public partial class App : Application
         switch (result.Status)
         {
             case SettingsLoadStatus.Loaded:
-                SettingsLog.Information("Настройки загружены из {Path}, тема {Theme}, язык {Language}",
-                    store.FilePath, result.Settings.Theme, result.Settings.Language);
+                SettingsLog.Information("Настройки загружены из {Path}, тема {Theme}, язык {Language}", store.FilePath, result.Settings.Theme, result.Settings.Language);
                 break;
 
             case SettingsLoadStatus.CreatedDefault:

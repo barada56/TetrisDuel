@@ -118,4 +118,32 @@ public class SettingsValidatorTests
         s.Nickname = "bad nick!";
         Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
     }
+
+    [Fact]
+    public void AlternateRotateKey_IsXByDefault_AndOptional()
+    {
+        var s = UserSettings.CreateDefault();
+        Assert.Equal("X", s.Controls[ControlActions.RotateCWAlt]);
+        Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Controls[ControlActions.RotateCWAlt] = "";           // можно не назначать
+        Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Controls.Remove(ControlActions.RotateCWAlt);
+        Assert.True(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+    }
+
+    [Fact]
+    public void AlternateRotateKey_FollowsTheSameRulesAsOthers()
+    {
+        var s = UserSettings.CreateDefault();
+        s.Controls[ControlActions.RotateCWAlt] = "Left";        // занята движением
+        Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Controls[ControlActions.RotateCWAlt] = "Banana";
+        Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+
+        s.Controls[ControlActions.RotateCWAlt] = "Escape";
+        Assert.False(SettingsValidator.Validate(s, IsKnownKey).IsValid);
+    }
 }

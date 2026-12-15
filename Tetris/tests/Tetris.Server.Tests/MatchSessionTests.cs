@@ -8,7 +8,7 @@ namespace Tetris.Server.Tests;
 
 public class MatchSessionTests
 {
-    private static readonly GameSettings Settings = GameSettings.Default;
+    private static readonly GameSettings Settings = new(10, 1, TimeLimitSeconds: 60);   // минута = 3600 тиков
     private const ulong Seed = 777;
 
     private sealed class Fixture
@@ -16,7 +16,13 @@ public class MatchSessionTests
         public DateTimeOffset Created = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
         public PlayerSession A = new("a", "Alice");
         public PlayerSession B = new("b", "Bob");
-        public MatchOptions Options = new() { CountdownMs = 0, AheadToleranceTicks = 100000 };
+        public MatchOptions Options = new()
+        {
+            CountdownMs = 0,
+            AheadToleranceTicks = 1_000_000,
+            MaxBatchTicks = 1_000_000,
+            MaxInputsPerBatch = 1_000_000,
+        };
         public MatchSession Match;
 
         public Fixture(Action<MatchOptions>? tweak = null)
@@ -40,45 +46,64 @@ public class MatchSessionTests
         Assert.Equal(0, f.Match.ProgressOf(f.B));
     }
 
+    // ------------------------------------------------------------------ кто победил
+
     [Fact]
-    public void OnePlayerLoses_OtherWins_OnlyAfterHisProgressPassesTheGameOverTick()
+    public void HigherScoreWins_EvenIfThatPlayerToppedOutFirst()
     {
         var f = new Fixture();
-        var lost = Player.PlayUntilGameOver(Seed, Settings);
-        Assert.True(lost.GameOver);
+        var toppedOut = Player.PlayUntilGameOver(Seed, Settings);
+        Assert.True(toppedOut.GameOver);
+        Assert.True(toppedOut.Score > 0);
 
-        Assert.True(f.Match.SubmitInputs(f.A, lost.UpToTick, lost.Inputs, f.Now(1)).Ok);
-        Assert.False(f.Match.IsFinished);                       // Боб ещё не «дожил» до этого тика
+        Assert.True(f.Match.SubmitInputs(f.A, toppedOut.UpToTick, toppedOut.Inputs, f.Now(1)).Ok);
+        Assert.False(f.Match.IsFinished);                       // у Боба очков пока не больше, а партия идёт
 
-        Assert.True(f.Match.SubmitInputs(f.B, lost.UpToTick - 1, None, f.Now(1)).Ok);
-        Assert.False(f.Match.IsFinished);                       // всё ещё не дожил: тик game over равен UpToTick-1
+        // Боб весь матч ничего не делал: время вышло, очков у него нет.
+        Assert.True(f.Match.SubmitInputs(f.B, 3600, None, f.Now(1)).Ok);
 
-        Assert.True(f.Match.SubmitInputs(f.B, lost.UpToTick + 5, None, f.Now(1)).Ok);
         Assert.True(f.Match.IsFinished);
+        Assert.Equal("Alice", f.Match.Outcome!.Winner);          // Алиса проиграла первой, но набрала больше
+    }
+
+    [Fact]
+    public void OutscoringAToppedOutPlayer_EndsTheMatchImmediately()
+    {
+        var f = new Fixture();
+        var toppedOut = Player.PlayUntilGameOver(Seed, Settings);
+        var better = Player.Spread(Seed, Settings, untilScoreAbove: toppedOut.Score);
+        Assert.True(better.Score > toppedOut.Score);
+        Assert.False(better.GameOver);                           // Боб ещё играет
+
+        f.Match.SubmitInputs(f.A, toppedOut.UpToTick, toppedOut.Inputs, f.Now(1));
+        Assert.False(f.Match.IsFinished);
+
+        f.Match.SubmitInputs(f.B, better.UpToTick, better.Inputs, f.Now(1));
+
+        Assert.True(f.Match.IsFinished);                         // догнать Боба уже нельзя
         Assert.Equal("Bob", f.Match.Outcome!.Winner);
         Assert.Equal(EndReasons.GameOver, f.Match.Outcome.Reason);
     }
 
     [Fact]
-    public void BothPlayersLose_TheOneWhoLostEarlierLoses()
+    public void BothToppedOut_TheHigherScoreWins()
     {
         var f = new Fixture();
-        var early = Player.PlayUntilGameOver(Seed, Settings);
+        var high = Player.PlayUntilGameOver(Seed, Settings);
+        // Те же фигуры, но каждую сперва двигают мягким сбросом: за клетку мягкого сброса дают 1 очко, а не 2.
+        var low = Player.Play(Seed, Settings, (_, _) => new[] { PlayerAction.SoftDrop, PlayerAction.HardDrop });
+        Assert.True(low.GameOver);
+        Assert.True(low.Score < high.Score);
 
-        // Боб проигрывает позже: сначала один «пустой» отрезок, потом те же жёсткие сбросы со сдвигом по времени.
-        var late = new List<InputDto>();
-        int shift = 30;
-        late.AddRange(early.Inputs.Select(i => new InputDto(i.Tick + shift, i.Action)));
+        f.Match.SubmitInputs(f.B, low.UpToTick, low.Inputs, f.Now(1));
+        f.Match.SubmitInputs(f.A, high.UpToTick, high.Inputs, f.Now(1));
 
-        Assert.True(f.Match.SubmitInputs(f.B, early.UpToTick + shift, late.ToArray(), f.Now(1)).Ok);
-        Assert.True(f.Match.SubmitInputs(f.A, early.UpToTick, early.Inputs, f.Now(1)).Ok);
-
-        Assert.True(f.Match.IsFinished);
-        Assert.Equal("Bob", f.Match.Outcome!.Winner);
+        Assert.Equal("Alice", f.Match.Outcome!.Winner);
+        Assert.Equal(EndReasons.GameOver, f.Match.Outcome.Reason);
     }
 
     [Fact]
-    public void LosingOnTheSameTick_IsADraw()
+    public void EqualScores_AreADraw()
     {
         var f = new Fixture();
         var played = Player.PlayUntilGameOver(Seed, Settings);
@@ -88,6 +113,65 @@ public class MatchSessionTests
 
         Assert.True(f.Match.IsFinished);
         Assert.Null(f.Match.Outcome!.Winner);
+    }
+
+    [Fact]
+    public void TimeUp_BothAlive_HigherScoreWins()
+    {
+        var f = new Fixture();
+        var scorer = Player.Play(Seed, Settings, (_, t) => t == 0 ? new[] { PlayerAction.HardDrop } : Array.Empty<PlayerAction>());
+        var idle = Player.Idle(Seed, Settings, 3600);
+        Assert.False(scorer.GameOver || idle.GameOver);          // партии закончились именно по времени
+        Assert.Equal(3600, scorer.UpToTick);
+        Assert.True(scorer.Score > 0);
+
+        f.Match.SubmitInputs(f.B, idle.UpToTick, idle.Inputs, f.Now(1));
+        Assert.False(f.Match.IsFinished);                        // Алиса ещё не отчиталась — вдруг у неё больше
+        f.Match.SubmitInputs(f.A, scorer.UpToTick, scorer.Inputs, f.Now(1));
+
+        Assert.Equal("Alice", f.Match.Outcome!.Winner);
+        Assert.Equal(EndReasons.TimeUp, f.Match.Outcome.Reason);
+    }
+
+    [Fact]
+    public void TimeUp_EqualScores_IsADraw()
+    {
+        var f = new Fixture();
+        f.Match.SubmitInputs(f.A, 3600, None, f.Now(1));
+        f.Match.SubmitInputs(f.B, 3600, None, f.Now(1));
+
+        Assert.Null(f.Match.Outcome!.Winner);
+        Assert.Equal(EndReasons.TimeUp, f.Match.Outcome.Reason);
+    }
+
+    [Fact]
+    public void Outcome_ReportsFinalScoresOfBothPlayers()
+    {
+        var f = new Fixture();
+        var toppedOut = Player.PlayUntilGameOver(Seed, Settings);
+        var better = Player.Spread(Seed, Settings, untilScoreAbove: toppedOut.Score);
+
+        f.Match.SubmitInputs(f.A, toppedOut.UpToTick, toppedOut.Inputs, f.Now(1));
+        f.Match.SubmitInputs(f.B, better.UpToTick, better.Inputs, f.Now(1));
+
+        var players = f.Match.Outcome!.Players;
+        Assert.Equal(2, players.Length);
+        Assert.Equal("Alice", players[0].Nick);
+        Assert.Equal(toppedOut.Score, players[0].Score);
+        Assert.Equal(better.Score, players[1].Score);
+        Assert.True(players[1].Score > players[0].Score);
+    }
+
+    [Fact]
+    public void SurvivingLongerAloneDoesNotWin()
+    {
+        // Раньше победителем считался тот, кто не проиграл первым. Теперь одно выживание ничего не даёт.
+        var f = new Fixture();
+        var fast = Player.PlayUntilGameOver(Seed, Settings);
+        f.Match.SubmitInputs(f.A, fast.UpToTick, fast.Inputs, f.Now(1));
+        f.Match.SubmitInputs(f.B, 3600, None, f.Now(1));         // Боб «выжил» всю минуту, ничего не делая
+
+        Assert.NotEqual("Bob", f.Match.Outcome!.Winner);
     }
 
     [Fact]
@@ -154,6 +238,14 @@ public class MatchSessionTests
     }
 
     [Fact]
+    public void BatchBeyondTheTimeLimit_IsRejected()
+    {
+        var f = new Fixture();
+        Assert.True(f.Match.SubmitInputs(f.A, 3600, None, f.Now(1)).Ok);
+        Assert.Equal(ErrorCodes.InvalidBatch, f.Match.SubmitInputs(f.B, 3601, None, f.Now(1)).Error);
+    }
+
+    [Fact]
     public void NullBatch_IsRejected()
     {
         var f = new Fixture();
@@ -173,7 +265,7 @@ public class MatchSessionTests
     }
 
     [Fact]
-    public void LateBatchAfterOwnGameOver_IsIgnoredWithoutViolation()
+    public void LateBatchAfterOwnFinish_IsIgnoredWithoutViolation()
     {
         var f = new Fixture(o => o.MaxViolations = 1);
         var lost = Player.PlayUntilGameOver(Seed, Settings);

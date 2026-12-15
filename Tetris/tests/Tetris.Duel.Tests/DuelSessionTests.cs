@@ -128,4 +128,25 @@ public class DuelSessionTests
         Assert.True(session.ApplyOpponent(new OpponentInputsDto(Match, 10, junk)));                                // мусорные вводы пропускаются
         Assert.Equal(10, session.Opponent.Progress);
     }
+
+    [Fact]
+    public void TimeUp_MakesTheFinalBatchDue_ThenTicksStop()
+    {
+        var session = new DuelSession(Match, 99, new GameSettings(10, 1, TimeLimitSeconds: 60), "Bob");
+
+        int sent = 0;
+        while (!session.Own.IsFinished)
+        {
+            session.Tick(Array.Empty<PlayerAction>());
+            if (session.IsBatchDue) sent = session.TakeBatch()!.UpToTick;
+        }
+
+        Assert.True(session.Own.IsTimeUp);
+        Assert.False(session.Own.IsGameOver);
+        Assert.Equal(3600, session.Own.TickCount);
+        Assert.Equal(3600, sent);                       // конец партии успел уйти на сервер
+
+        session.Tick(new[] { PlayerAction.HardDrop });
+        Assert.Equal(3600, session.Own.TickCount);      // после конца времени игра не идёт
+    }
 }

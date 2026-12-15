@@ -30,7 +30,7 @@ public class GameServiceTests
         {
             Login(hostConn, host);
             Login(guestConn, guest);
-            Assert.True((await Service.CreateLobbyAsync(hostConn, GameSettings.Default)).Ok);
+            Assert.True((await Service.CreateLobbyAsync(hostConn, GameSettings.DefaultDuel)).Ok);
             var lobby = Service.GetLobbies().Single();
             Assert.True((await Service.JoinLobbyAsync(guestConn, lobby.Id)).Ok);
             return Notifier.MatchStarted.First(m => m.Connection == hostConn).Dto;
@@ -100,7 +100,7 @@ public class GameServiceTests
     public async Task EverythingRequiresLogin()
     {
         var env = new Env();
-        Assert.Equal(ErrorCodes.NotLoggedIn, (await env.Service.CreateLobbyAsync("x", GameSettings.Default)).Error);
+        Assert.Equal(ErrorCodes.NotLoggedIn, (await env.Service.CreateLobbyAsync("x", GameSettings.DefaultDuel)).Error);
         Assert.Equal(ErrorCodes.NotLoggedIn, (await env.Service.CancelLobbyAsync("x")).Error);
         Assert.Equal(ErrorCodes.NotLoggedIn, (await env.Service.JoinLobbyAsync("x", Guid.NewGuid())).Error);
         Assert.Equal(ErrorCodes.NotLoggedIn, (await env.Service.SendInputsAsync("x", Guid.NewGuid(), 1, Array.Empty<InputDto>())).Error);
@@ -115,12 +115,12 @@ public class GameServiceTests
         var env = new Env();
         env.Login("c1", "Alice");
 
-        var result = await env.Service.CreateLobbyAsync("c1", new GameSettings(5, 3));
+        var result = await env.Service.CreateLobbyAsync("c1", new GameSettings(5, 3, 60));
         Assert.True(result.Ok);
 
         var lobby = env.Service.GetLobbies().Single();
         Assert.Equal("Alice", lobby.HostName);
-        Assert.Equal(new GameSettings(5, 3), lobby.Settings);
+        Assert.Equal(new GameSettings(5, 3, 60), lobby.Settings);
         Assert.Equal(1, env.Notifier.LobbiesAdded.Count);
         Assert.True(env.Audit.Has("Alice", "lobby_created", true));
     }
@@ -130,7 +130,7 @@ public class GameServiceTests
     {
         var env = new Env();
         env.Login("c1", "Alice");
-        await env.Service.CreateLobbyAsync("c1", GameSettings.Default);
+        await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel);
 
         var result = env.Service.Login("c2", "Bob");
         Assert.Equal(1, result.Lobbies.Length);
@@ -143,6 +143,7 @@ public class GameServiceTests
         env.Login("c1", "Alice");
         Assert.Equal(ErrorCodes.InvalidSettings, (await env.Service.CreateLobbyAsync("c1", new GameSettings(7, 1))).Error);
         Assert.Equal(ErrorCodes.InvalidSettings, (await env.Service.CreateLobbyAsync("c1", default)).Error);
+        Assert.Equal(ErrorCodes.InvalidSettings, (await env.Service.CreateLobbyAsync("c1", new GameSettings(10, 1))).Error);   // дуэль без лимита времени
         Assert.Equal(0, env.Service.GetLobbies().Count);
     }
 
@@ -151,8 +152,8 @@ public class GameServiceTests
     {
         var env = new Env();
         env.Login("c1", "Alice");
-        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.Default)).Ok);
-        Assert.Equal(ErrorCodes.InvalidState, (await env.Service.CreateLobbyAsync("c1", GameSettings.Default)).Error);
+        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel)).Ok);
+        Assert.Equal(ErrorCodes.InvalidState, (await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel)).Error);
         Assert.Equal(1, env.Service.GetLobbies().Count);
     }
 
@@ -161,14 +162,14 @@ public class GameServiceTests
     {
         var env = new Env();
         env.Login("c1", "Alice");
-        await env.Service.CreateLobbyAsync("c1", GameSettings.Default);
+        await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel);
         var id = env.Service.GetLobbies().Single().Id;
 
         Assert.True((await env.Service.CancelLobbyAsync("c1")).Ok);
         Assert.Equal(0, env.Service.GetLobbies().Count);
         Assert.Equal(id, env.Notifier.LobbiesRemoved.Single());
         Assert.Equal(ErrorCodes.NoLobby, (await env.Service.CancelLobbyAsync("c1")).Error);
-        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.Default)).Ok);
+        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel)).Ok);
     }
 
     [Fact]
@@ -199,8 +200,8 @@ public class GameServiceTests
         env.Login("c1", "Alice");
         env.Login("c2", "Bob");
         env.Login("c3", "Carol");
-        await env.Service.CreateLobbyAsync("c1", GameSettings.Default);
-        await env.Service.CreateLobbyAsync("c2", GameSettings.Default);
+        await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel);
+        await env.Service.CreateLobbyAsync("c2", GameSettings.DefaultDuel);
         var aliceLobby = env.Service.GetLobbies().Single(l => l.HostName == "Alice").Id;
 
         Assert.Equal(ErrorCodes.OwnLobby, (await env.Service.JoinLobbyAsync("c1", aliceLobby)).Error);
@@ -214,7 +215,7 @@ public class GameServiceTests
         var env = new Env();
         env.Login("host", "Host");
         for (int i = 0; i < 20; i++) env.Login("g" + i, "Guest" + i);
-        await env.Service.CreateLobbyAsync("host", GameSettings.Default);
+        await env.Service.CreateLobbyAsync("host", GameSettings.DefaultDuel);
         var lobbyId = env.Service.GetLobbies().Single().Id;
 
         var results = await Task.WhenAll(Enumerable.Range(0, 20)
@@ -230,7 +231,7 @@ public class GameServiceTests
     {
         var env = new Env();
         env.Login("c1", "Alice");
-        await env.Service.CreateLobbyAsync("c1", GameSettings.Default);
+        await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel);
         var id = env.Service.GetLobbies().Single().Id;
 
         await env.Service.DisconnectedAsync("c1");
@@ -260,24 +261,28 @@ public class GameServiceTests
     }
 
     [Fact]
-    public async Task LosingPlayer_EndsTheMatch_StatsAndNotificationsFollow()
+    public async Task OutscoringTheOpponent_EndsTheMatch_StatsAndNotificationsFollow()
     {
         var env = new Env();
         var match = await env.StartMatch();
-        var lost = Player.PlayUntilGameOver(match.Seed, match.Settings);
+        var toppedOut = Player.PlayUntilGameOver(match.Seed, match.Settings);
+        var better = Player.Spread(match.Seed, match.Settings, untilScoreAbove: toppedOut.Score);
 
-        Assert.True((await env.Service.SendInputsAsync("c1", match.MatchId, lost.UpToTick, lost.Inputs)).Ok);
-        Assert.Equal(0, env.Notifier.MatchEnded.Count);          // Боб ещё не «дожил» до этого тика
-        Assert.True((await env.Service.SendInputsAsync("c2", match.MatchId, lost.UpToTick + 10, Array.Empty<InputDto>())).Ok);
+        Assert.True((await env.Service.SendInputsAsync("c1", match.MatchId, toppedOut.UpToTick, toppedOut.Inputs)).Ok);
+        Assert.Equal(0, env.Notifier.MatchEnded.Count);          // у Боба очков пока не больше
+
+        Assert.True((await env.Service.SendInputsAsync("c2", match.MatchId, better.UpToTick, better.Inputs)).Ok);
 
         Assert.Equal(2, env.Notifier.MatchEnded.Count);
         Assert.True(env.Notifier.MatchEnded.All(e => e.Dto.Winner == "Bob" && e.Dto.Reason == EndReasons.GameOver));
-        var record = env.Stats.Matches.Single();
-        Assert.Equal("Bob", record.Winner);
+        var players = env.Notifier.MatchEnded[0].Dto.Players;
+        Assert.Equal(toppedOut.Score, players.Single(p => p.Nick == "Alice").Score);
+        Assert.Equal(better.Score, players.Single(p => p.Nick == "Bob").Score);
+        Assert.Equal("Bob", env.Stats.Matches.Single().Winner);
         Assert.True(env.Audit.Has("Bob", "match_finished", true));
 
         // Оба снова свободны и могут создать новое лобби.
-        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.Default)).Ok);
+        Assert.True((await env.Service.CreateLobbyAsync("c1", GameSettings.DefaultDuel)).Ok);
     }
 
     [Fact]

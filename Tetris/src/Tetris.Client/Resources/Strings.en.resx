@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
-  <!-- Ресурсы локализации. Ключи в Messages.resx (русский, по умолчанию) и Messages.en.resx (английский) должны совпадать. -->
+  
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
@@ -31,7 +31,7 @@
   <data name="Lobby.Create" xml:space="preserve"><value>Create lobby</value></data>
   <data name="Lobby.Join" xml:space="preserve"><value>Join lobby</value></data>
   <data name="Lobby.CancelLobby" xml:space="preserve"><value>Cancel (delete lobby)</value></data>
-  <data name="Lobby.Item" xml:space="preserve"><value>{0}   —   level up every {1} lines, starting at level {2}</value></data>
+  <data name="Lobby.Item" xml:space="preserve"><value>{0}   —   match {1}, level increases every {2} lines, starting at level {3}</value></data>
   <data name="Lobby.BadServerUrl" xml:space="preserve"><value>The server address must look like http://host:port</value></data>
   <data name="Lobby.ConnectFailed" xml:space="preserve"><value>Could not connect to the server: {0}</value></data>
   <data name="Lobby.ConnectionLost" xml:space="preserve"><value>Connection to the server lost: {0}</value></data>
@@ -72,7 +72,10 @@
   <data name="Game.Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="Game.NewGame" xml:space="preserve"><value>New game</value></data>
   <data name="Game.OverTitle" xml:space="preserve"><value>GAME OVER</value></data>
-  <data name="Game.OverHint" xml:space="preserve"><value>Score: {0:N0}&#10;Lines: {1}&#10;&#10;ENTER — new game</value></data>
+  <data name="Game.OverHint" xml:space="preserve"><value>Score: {0:N0}
+Lines: {1}
+
+ENTER — new game</value></data>
   <data name="Game.OverButton" xml:space="preserve"><value>Game over</value></data>
   <data name="Duel.Title" xml:space="preserve"><value>Duel</value></data>
   <data name="Duel.Opponent" xml:space="preserve"><value>OPPONENT</value></data>
@@ -82,7 +85,6 @@
   <data name="Duel.VsOpponent" xml:space="preserve"><value>Opponent: {0}</value></data>
   <data name="Duel.ConnectionLostTitle" xml:space="preserve"><value>CONNECTION LOST</value></data>
   <data name="Duel.ConnectionLostHint" xml:space="preserve"><value>The connection to the server was lost. The match will be counted as a loss.</value></data>
-  <data name="Duel.YouLost" xml:space="preserve"><value>You lost. Waiting for the server to confirm…</value></data>
   <data name="Duel.OpponentStats" xml:space="preserve"><value>Score {0:N0}   ·   lines {1}</value></data>
   <data name="Duel.Draw" xml:space="preserve"><value>DRAW</value></data>
   <data name="Duel.Win" xml:space="preserve"><value>VICTORY</value></data>
@@ -106,5 +108,13 @@
   <data name="Reason.Timeout" xml:space="preserve"><value>One of the players stopped responding.</value></data>
   <data name="Reason.ProtocolViolation" xml:space="preserve"><value>One of the players violated the data exchange rules.</value></data>
   <data name="App.SettingsErrorTitle" xml:space="preserve"><value>Tetris — settings</value></data>
-  <data name="App.SettingsErrorBody" xml:space="preserve"><value>The settings file contains errors, so default values are used:&#10;&#10;• {0}&#10;&#10;Please fix the file:&#10;{1}</value></data>
-</root>
+  <data name="App.SettingsErrorBody" xml:space="preserve"><value>The settings file contains errors, so default values are used:
+
+• {0}
+
+Please fix the file:
+{1}</value></data>
+<data name="Action.RotateCWAlt" xml:space="preserve"><value>Rotate clockwise (alternate key)</value></data><data name="CreateLobby.TimeLimit" xml:space="preserve"><value>Match duration: the player with the higher score wins</value></data><data name="Lobby.TimeMinutes" xml:space="preserve"><value>{0} min</value></data><data name="Lobby.TimeSeconds" xml:space="preserve"><value>{0} sec</value></data><data name="Duel.Time" xml:space="preserve"><value>TIME</value></data><data name="Duel.OwnGameOver" xml:space="preserve"><value>Board is full. Your score: {0:N0}. Waiting for the opponent…</value></data><data name="Duel.OwnTimeUp" xml:space="preserve"><value>Time is up. Your score: {0:N0}. Waiting for the opponent…</value></data><data name="Duel.ResultScores" xml:space="preserve"><value>Your score: {0:N0}
+Opponent score: {1:N0}
+
+</value></data><data name="Reason.TimeUp" xml:space="preserve"><value>The match time is over: the player with the higher score wins.</value></data><data name="Net.NotConnected" xml:space="preserve"><value>Not connected to the server.</value></data></root>

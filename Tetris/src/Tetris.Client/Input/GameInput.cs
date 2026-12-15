@@ -25,6 +25,7 @@ public sealed class GameInput
         Bind(ControlActions.SoftDrop, PlayerAction.SoftDrop);
         Bind(ControlActions.HardDrop, PlayerAction.HardDrop);
         Bind(ControlActions.RotateCW, PlayerAction.RotateCW);
+        Bind(ControlActions.RotateCWAlt, PlayerAction.RotateCW);   // вторая клавиша того же поворота (по умолчанию X)
         Bind(ControlActions.RotateCCW, PlayerAction.RotateCCW);
         Bind(ControlActions.Hold, PlayerAction.Hold);
 
@@ -33,8 +34,12 @@ public sealed class GameInput
 
     public Key PauseKey { get; }
 
-    /// <summary>Подпись клавиши для подсказок («←», «SPACE», «C»).</summary>
-    public string Label(string action) => KeyParser.Label(KeyOf(action));
+    /// <summary>Подпись клавиши для подсказок («←», «SPACE», «C»); «—», если клавиша не назначена.</summary>
+    public string Label(string action) => IsBound(action) ? KeyParser.Label(KeyOf(action)) : "—";
+
+    /// <summary>Назначена ли клавиша на действие (дополнительные клавиши можно не назначать).</summary>
+    public bool IsBound(string action)
+        => _settings.Controls.TryGetValue(action, out string? name) && !string.IsNullOrWhiteSpace(name);
 
     /// <summary>Регистрирует нажатие. false — это автоповтор Windows (его нужно проигнорировать).</summary>
     public bool Press(Key key) => _pressed.Add(key);
@@ -76,7 +81,11 @@ public sealed class GameInput
         _repeater.Reset();
     }
 
-    private void Bind(string action, PlayerAction playerAction) => _bindings[KeyOf(action)] = playerAction;
+    private void Bind(string action, PlayerAction playerAction)
+    {
+        if (IsBound(action))
+            _bindings[KeyOf(action)] = playerAction;
+    }
 
     // Настройки уже прошли проверку (SettingsValidator), поэтому разбор клавиш не может завершиться ошибкой.
     private Key KeyOf(string action) => KeyParser.Parse(_settings.Controls[action]);

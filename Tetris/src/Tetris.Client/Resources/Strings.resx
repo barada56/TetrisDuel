@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <root>
-  <!-- Ресурсы локализации. Ключи в Messages.resx (русский, язык по умолчанию) и Messages.en.resx (английский) должны совпадать. -->
+  
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
@@ -31,7 +31,7 @@
   <data name="Lobby.Create" xml:space="preserve"><value>Создать лобби</value></data>
   <data name="Lobby.Join" xml:space="preserve"><value>Присоединиться к лобби</value></data>
   <data name="Lobby.CancelLobby" xml:space="preserve"><value>Отмена (удалить лобби)</value></data>
-  <data name="Lobby.Item" xml:space="preserve"><value>{0}   —   уровень растёт каждые {1} линий, старт с уровня {2}</value></data>
+  <data name="Lobby.Item" xml:space="preserve"><value>{0}   —   матч {1}, уровень растёт каждые {2} линий, старт с уровня {3}</value></data>
   <data name="Lobby.BadServerUrl" xml:space="preserve"><value>Адрес сервера должен быть вида http://хост:порт</value></data>
   <data name="Lobby.ConnectFailed" xml:space="preserve"><value>Не удалось подключиться к серверу: {0}</value></data>
   <data name="Lobby.ConnectionLost" xml:space="preserve"><value>Соединение с сервером потеряно: {0}</value></data>
@@ -72,7 +72,10 @@
   <data name="Game.Resume" xml:space="preserve"><value>Продолжить</value></data>
   <data name="Game.NewGame" xml:space="preserve"><value>Новая игра</value></data>
   <data name="Game.OverTitle" xml:space="preserve"><value>GAME OVER</value></data>
-  <data name="Game.OverHint" xml:space="preserve"><value>Счёт: {0:N0}&#10;Линии: {1}&#10;&#10;ENTER — новая игра</value></data>
+  <data name="Game.OverHint" xml:space="preserve"><value>Счёт: {0:N0}
+Линии: {1}
+
+ENTER — новая игра</value></data>
   <data name="Game.OverButton" xml:space="preserve"><value>Игра окончена</value></data>
   <data name="Duel.Title" xml:space="preserve"><value>Дуэль</value></data>
   <data name="Duel.Opponent" xml:space="preserve"><value>СОПЕРНИК</value></data>
@@ -82,7 +85,6 @@
   <data name="Duel.VsOpponent" xml:space="preserve"><value>Соперник: {0}</value></data>
   <data name="Duel.ConnectionLostTitle" xml:space="preserve"><value>СВЯЗЬ ПОТЕРЯНА</value></data>
   <data name="Duel.ConnectionLostHint" xml:space="preserve"><value>Соединение с сервером оборвалось. Матч будет засчитан как поражение.</value></data>
-  <data name="Duel.YouLost" xml:space="preserve"><value>Вы проиграли. Ждём подтверждения от сервера…</value></data>
   <data name="Duel.OpponentStats" xml:space="preserve"><value>Счёт {0:N0}   ·   линии {1}</value></data>
   <data name="Duel.Draw" xml:space="preserve"><value>НИЧЬЯ</value></data>
   <data name="Duel.Win" xml:space="preserve"><value>ПОБЕДА</value></data>
@@ -106,5 +108,13 @@
   <data name="Reason.Timeout" xml:space="preserve"><value>Один из игроков перестал отвечать.</value></data>
   <data name="Reason.ProtocolViolation" xml:space="preserve"><value>Один из игроков нарушил правила обмена данными.</value></data>
   <data name="App.SettingsErrorTitle" xml:space="preserve"><value>Tetris — настройки</value></data>
-  <data name="App.SettingsErrorBody" xml:space="preserve"><value>Файл настроек содержит ошибки, поэтому используются значения по умолчанию:&#10;&#10;• {0}&#10;&#10;Исправьте файл:&#10;{1}</value></data>
-</root>
+  <data name="App.SettingsErrorBody" xml:space="preserve"><value>Файл настроек содержит ошибки, поэтому используются значения по умолчанию:
+
+• {0}
+
+Исправьте файл:
+{1}</value></data>
+<data name="Action.RotateCWAlt" xml:space="preserve"><value>Поворот по часовой (вторая клавиша)</value></data><data name="CreateLobby.TimeLimit" xml:space="preserve"><value>Длительность матча: побеждает тот, у кого больше очков</value></data><data name="Lobby.TimeMinutes" xml:space="preserve"><value>{0} мин</value></data><data name="Lobby.TimeSeconds" xml:space="preserve"><value>{0} с</value></data><data name="Duel.Time" xml:space="preserve"><value>ВРЕМЯ</value></data><data name="Duel.OwnGameOver" xml:space="preserve"><value>Поле заполнено. Ваш счёт: {0:N0}. Ждём соперника…</value></data><data name="Duel.OwnTimeUp" xml:space="preserve"><value>Время вышло. Ваш счёт: {0:N0}. Ждём соперника…</value></data><data name="Duel.ResultScores" xml:space="preserve"><value>Ваш счёт: {0:N0}
+Счёт соперника: {1:N0}
+
+</value></data><data name="Reason.TimeUp" xml:space="preserve"><value>Время партии вышло: побеждает игрок с большим счётом.</value></data><data name="Net.NotConnected" xml:space="preserve"><value>Нет подключения к серверу.</value></data></root>

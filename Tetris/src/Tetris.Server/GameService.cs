@@ -90,7 +90,7 @@ public sealed class GameService
             var player = _players.Get(connectionId);
             if (player == null) return CommandResult.Fail(ErrorCodes.NotLoggedIn);
 
-            if (!settings.TryValidate(out _))
+            if (!settings.TryValidateForDuel(out _))
             {
                 _audit.Record(player.Nick, "lobby_created", false, ErrorCodes.InvalidSettings);
                 return CommandResult.Fail(ErrorCodes.InvalidSettings);
@@ -322,15 +322,17 @@ public sealed class GameService
         if (!_matches.Remove(match.Id)) return;
 
         var outcome = match.Outcome!;
-        var dto = new MatchEndedDto(match.Id, outcome.Winner, outcome.Reason);
+        var dto = new MatchEndedDto(match.Id, outcome.Winner, outcome.Reason, outcome.Players);
 
-        _matchLog.LogInformation("Матч {MatchId} закончен: победитель {Winner}, причина {Reason}",
-            match.Id, outcome.Winner ?? "(ничья)", outcome.Reason);
+        _matchLog.LogInformation("Матч {MatchId} закончен: победитель {Winner}, причина {Reason}, очки {Scores}",
+            match.Id, outcome.Winner ?? "(ничья)", outcome.Reason,
+            string.Join(", ", outcome.Players.Select(p => $"{p.Nick}={p.Score}")));
 
         foreach (var player in new[] { match.First, match.Second })
         {
             string result = outcome.Winner == null ? "draw" : outcome.Winner == player.Nick ? "win" : "loss";
-            _audit.Record(player.Nick, "match_finished", true, $"result={result}; reason={outcome.Reason}");
+            long score = outcome.Players.FirstOrDefault(p => p.Nick == player.Nick)?.Score ?? 0;
+            _audit.Record(player.Nick, "match_finished", true, $"result={result}; reason={outcome.Reason}; score={score}");
 
             // Уведомляем только тех, кто ещё подключён (отключившийся уже удалён из списка игроков).
             if (_players.Get(player.ConnectionId) == player)

@@ -67,7 +67,11 @@ public static class ErrorCodes
 /// <summary>Причины окончания матча.</summary>
 public static class EndReasons
 {
+    /// <summary>Победа по очкам: один игрок заполнил поле, а у другого уже больше очков.</summary>
     public const string GameOver = "game_over";
+
+    /// <summary>Время партии вышло, победил игрок с большим счётом.</summary>
+    public const string TimeUp = "time_up";
     public const string Disconnected = "disconnected";
     public const string Surrender = "surrender";
     public const string Timeout = "timeout";
@@ -99,8 +103,11 @@ public sealed record MatchStartedDto(Guid MatchId, ulong Seed, GameSettings Sett
 /// <summary>Вводы соперника: «до тика UpToTick (не включая) он нажимал вот это».</summary>
 public sealed record OpponentInputsDto(Guid MatchId, int UpToTick, InputDto[] Inputs);
 
-/// <summary>Матч закончен. Winner = null означает ничью.</summary>
-public sealed record MatchEndedDto(Guid MatchId, string? Winner, string Reason);
+/// <summary>Итог игрока в матче (по партии, которую проверил сервер).</summary>
+public sealed record PlayerResult(string Nick, long Score, int Lines);
+
+/// <summary>Матч закончен. Winner = null означает ничью. Players — итоговые очки и линии обоих игроков.</summary>
+public sealed record MatchEndedDto(Guid MatchId, string? Winner, string Reason, PlayerResult[] Players);
 
 /// <summary>Строка таблицы лидеров.</summary>
 public sealed record LeaderboardEntry(string Nick, int Wins, int Losses, int Draws);

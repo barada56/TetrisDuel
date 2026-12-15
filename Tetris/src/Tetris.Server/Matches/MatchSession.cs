@@ -4,8 +4,8 @@ using Tetris.Server.Players;
 
 namespace Tetris.Server.Matches;
 
-/// <summary>Итог матча. Winner = null — ничья.</summary>
-public sealed record MatchOutcome(string? Winner, string Reason);
+/// <summary>Итог матча. Winner = null — ничья. Players — итоговые очки и линии обоих игроков.</summary>
+public sealed record MatchOutcome(string? Winner, string Reason, PlayerResult[] Players);
 
 /// <summary>Результат приёма пакета вводов.</summary>
 /// <param name="Ok">Пакет принят.</param>
@@ -15,7 +15,8 @@ public sealed record SubmitResult(bool Ok, string? Error = null, bool Relay = tr
 
 /// <summary>
 /// Один матч 1 на 1. Сервер сам повторяет партию каждого игрока по присланным вводам (BatchSimulator),
-/// поэтому клиенту нельзя «объявить» победу: проигравший — тот, у кого игра закончилась раньше по тикам.
+/// поэтому клиенту нельзя «объявить» победу. Побеждает тот, у кого больше очков, когда обе партии закончились
+/// (поле заполнено или время вышло); если один уже закончил, а у другого очков больше, матч заканчивается сразу.
 /// Класс не потокобезопасен и не знает о сети; им пользуется только GameService под блокировкой.
 /// </summary>
 public sealed class MatchSession
@@ -93,8 +94,8 @@ public sealed class MatchSession
         if (slot == null) return new SubmitResult(false, ErrorCodes.MatchNotFound);
         if (IsFinished) return new SubmitResult(false, ErrorCodes.MatchFinished);
 
-        // Игра этого игрока уже закончилась: запоздалые пакеты молча игнорируем (это не нарушение).
-        if (slot.Simulator.IsGameOver) return new SubmitResult(true, Relay: false);
+        // Партия этого игрока уже закончилась: запоздалые пакеты молча игнорируем (это не нарушение).
+        if (slot.Simulator.IsFinished) return new SubmitResult(true, Relay: false);
 
         string? error = Validate(slot, upToTick, inputs, now);
         if (error != null)
@@ -118,6 +119,10 @@ public sealed class MatchSession
         int progress = slot.Simulator.Progress;
         if (upToTick <= progress) return ErrorCodes.TickNotIncreasing;
         if (upToTick - progress > _options.MaxBatchTicks) return ErrorCodes.BatchTooLarge;
+
+        // Партия не может длиться дольше лимита времени матча.
+        int limit = Settings.TimeLimitSeconds * MatchOptions.TicksPerSecond;
+        if (limit > 0 && upToTick > limit) return ErrorCodes.InvalidBatch;
 
         // Нельзя «прожить» больше тиков, чем прошло времени (с запасом на сеть).
         long serverTick = (long)Math.Floor((now - StartUtc).TotalSeconds * MatchOptions.TicksPerSecond);
@@ -159,8 +164,8 @@ public sealed class MatchSession
         if (IsFinished) return;
 
         var limit = TimeSpan.FromSeconds(_options.SilenceTimeoutSeconds);
-        bool firstSilent = !_slots[0].Simulator.IsGameOver && now - _slots[0].LastActivityUtc > limit;
-        bool secondSilent = !_slots[1].Simulator.IsGameOver && now - _slots[1].LastActivityUtc > limit;
+        bool firstSilent = !_slots[0].Simulator.IsFinished && now - _slots[0].LastActivityUtc > limit;
+        bool secondSilent = !_slots[1].Simulator.IsFinished && now - _slots[1].LastActivityUtc > limit;
 
         if (firstSilent && secondSilent) Finish(null, EndReasons.Timeout);
         else if (firstSilent) Finish(_slots[1].Player.Nick, EndReasons.Timeout);
@@ -168,34 +173,64 @@ public sealed class MatchSession
     }
 
     /// <summary>
-    /// Кто проиграл первым? Игра игрока A закончилась на тике gA. Игрок B точно «пережил» тик gA,
-    /// только когда сервер проверил его партию дальше этого тика; до тех пор решение откладывается.
+    /// Кто победил? Очки только растут, поэтому результат можно объявить, как только он стал необратим:
+    /// <list type="bullet">
+    /// <item>обе партии закончились (поле заполнено или время вышло) — побеждает тот, у кого больше очков
+    /// (при равенстве — больше линий, иначе ничья);</item>
+    /// <item>одна партия закончилась, а у соперника, который ещё играет, очков уже больше — он побеждает сразу:
+    /// у закончившего очки больше не вырастут, а у играющего не убавятся.</item>
+    /// </list>
+    /// Так скорость вознаграждается: быстро набрать очки и потом проиграть выгоднее, чем долго и осторожно играть вхолостую.
     /// </summary>
     private void Evaluate()
     {
-        var a = _slots[0].Simulator;
-        var b = _slots[1].Simulator;
+        var a = _slots[0];
+        var b = _slots[1];
+        bool aDone = a.Simulator.IsFinished;
+        bool bDone = b.Simulator.IsFinished;
+        long scoreA = a.Simulator.State.Score;
+        long scoreB = b.Simulator.State.Score;
 
-        if (a.IsGameOver && b.IsGameOver)
+        if (aDone && bDone)
         {
-            if (a.GameOverTick < b.GameOverTick) Finish(_slots[1].Player.Nick, EndReasons.GameOver);
-            else if (b.GameOverTick < a.GameOverTick) Finish(_slots[0].Player.Nick, EndReasons.GameOver);
-            else Finish(null, EndReasons.GameOver);   // проиграли на одном тике — ничья
+            bool timeUp = a.Simulator.State.IsTimeUp || b.Simulator.State.IsTimeUp;
+            Finish(WinnerByScore(a, b), timeUp ? EndReasons.TimeUp : EndReasons.GameOver);
         }
-        else if (a.IsGameOver && b.Progress > a.GameOverTick)
+        else if (aDone && scoreB > scoreA)
         {
-            Finish(_slots[1].Player.Nick, EndReasons.GameOver);
+            Finish(b.Player.Nick, ReasonOf(a));
         }
-        else if (b.IsGameOver && a.Progress > b.GameOverTick)
+        else if (bDone && scoreA > scoreB)
         {
-            Finish(_slots[0].Player.Nick, EndReasons.GameOver);
+            Finish(a.Player.Nick, ReasonOf(b));
         }
+    }
+
+    private static string ReasonOf(Slot finished)
+        => finished.Simulator.IsGameOver ? EndReasons.GameOver : EndReasons.TimeUp;
+
+    private static string? WinnerByScore(Slot a, Slot b)
+    {
+        var stateA = a.Simulator.State;
+        var stateB = b.Simulator.State;
+
+        if (stateA.Score != stateB.Score)
+            return stateA.Score > stateB.Score ? a.Player.Nick : b.Player.Nick;
+
+        if (stateA.Lines != stateB.Lines)
+            return stateA.Lines > stateB.Lines ? a.Player.Nick : b.Player.Nick;
+
+        return null;   // всё поровну — ничья
     }
 
     private void Finish(string? winner, string reason)
     {
         if (IsFinished) return;
-        Outcome = new MatchOutcome(winner, reason);
+
+        var players = _slots
+            .Select(s => new PlayerResult(s.Player.Nick, s.Simulator.State.Score, s.Simulator.State.Lines))
+            .ToArray();
+        Outcome = new MatchOutcome(winner, reason, players);
     }
 
     private Slot? FindSlot(PlayerSession player)

@@ -60,23 +60,50 @@ internal sealed class ManualTime : TimeProvider
 /// <summary>Игра «вживую»: даёт вводы и номера тиков так, как их отправил бы настоящий клиент.</summary>
 internal static class Player
 {
-    public sealed record Played(InputDto[] Inputs, int UpToTick, bool GameOver);
+    public sealed record Played(InputDto[] Inputs, int UpToTick, bool GameOver, long Score, int Lines);
 
-    /// <summary>Играет жёсткими сбросами до конца партии (быстрый способ проиграть).</summary>
-    public static Played PlayUntilGameOver(ulong seed, GameSettings settings, int maxTicks = 5000)
+    /// <summary>Играет по сценарию, пока партия не закончится или не выполнится условие остановки.</summary>
+    public static Played Play(ulong seed, GameSettings settings, Func<GameState, int, PlayerAction[]> script,
+        Func<GameState, bool>? stopWhen = null, int maxTicks = 20000)
     {
         var game = new GameState(seed, settings);
-        for (int t = 0; t < maxTicks && !game.IsGameOver; t++)
-            game.Tick(PlayerAction.HardDrop);
-        return new Played(ToDtos(game.Inputs), game.TickCount, game.IsGameOver);
+        for (int t = 0; t < maxTicks && !game.IsFinished; t++)
+        {
+            game.Tick(script(game, t));
+            if (stopWhen != null && stopWhen(game)) break;
+        }
+        return new Played(ToDtos(game.Inputs), game.TickCount, game.IsGameOver, game.Score, game.Lines);
     }
 
-    /// <summary>Играет «осторожно» заданное число тиков: без жёстких сбросов и без поражения.</summary>
+    /// <summary>Роняет каждую фигуру на каждом тике: быстро заполняет поле и проигрывает с небольшим счётом.</summary>
+    public static Played PlayUntilGameOver(ulong seed, GameSettings settings, int maxTicks = 5000)
+        => Play(seed, settings, (_, _) => new[] { PlayerAction.HardDrop }, null, maxTicks);
+
+    /// <summary>Ничего не нажимает: фигуры сами падают, очков нет.</summary>
     public static Played Idle(ulong seed, GameSettings settings, int ticks)
+        => Play(seed, settings, (_, _) => Array.Empty<PlayerAction>(), null, ticks);
+
+    /// <summary>
+    /// «Аккуратная» игра: фигуры раскладываются по всей ширине поля, поэтому поле заполняется медленнее
+    /// и очков больше. Останавливается, когда счёт превысил <paramref name="untilScoreAbove"/>.
+    /// </summary>
+    public static Played Spread(ulong seed, GameSettings settings, long untilScoreAbove = long.MaxValue, int maxTicks = 20000)
     {
-        var game = new GameState(seed, settings);
-        for (int t = 0; t < ticks; t++) game.Tick();
-        return new Played(ToDtos(game.Inputs), game.TickCount, game.IsGameOver);
+        int piece = -1, step = 0;
+        return Play(seed, settings, (game, _) =>
+        {
+            if (game.PiecesLocked != piece) { piece = game.PiecesLocked; step = 0; }
+
+            PlayerAction[] actions = step switch
+            {
+                < 3 when piece % 3 == 0 => new[] { PlayerAction.MoveLeft },
+                < 3 when piece % 3 == 1 => new[] { PlayerAction.MoveRight },
+                3 => new[] { PlayerAction.HardDrop },
+                _ => Array.Empty<PlayerAction>(),
+            };
+            step++;
+            return actions;
+        }, game => game.Score > untilScoreAbove, maxTicks);
     }
 
     public static InputDto[] ToDtos(IEnumerable<InputEvent> inputs)

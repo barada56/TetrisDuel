@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using Serilog;
@@ -17,7 +17,13 @@ public sealed class LobbyItem
     public LobbyInfo Info { get; }
 
     public string Display =>
-        Loc.Format("Lobby.Item", Info.HostName, Info.Settings.LinesPerLevel, Info.Settings.StartLevel);
+        Loc.Format("Lobby.Item", Info.HostName, FormatTime(Info.Settings.TimeLimitSeconds),
+            Info.Settings.LinesPerLevel, Info.Settings.StartLevel);
+
+    /// <summary>Форматирует длительность матча с учётом языка интерфейса.</summary>
+    public static string FormatTime(int seconds) => seconds % 60 == 0
+        ? Loc.Format("Lobby.TimeMinutes", seconds / 60)
+        : Loc.Format("Lobby.TimeSeconds", seconds);
 }
 
 /// <summary>
@@ -83,16 +89,12 @@ public partial class LobbyWindow : Window
             {
                 NetLog.Warning("Сервер отклонил вход {Nick}: {Error}", nick, login.Error);
                 ErrorText.Text = ErrorTexts.ForError(login.Error);
-
-                // Подробности от сервера не показываем: они приходят на языке сервера. Причину ника
-                // объясняем сами, тем же валидатором и на языке интерфейса.
                 if (login.Error == ErrorCodes.InvalidNickname)
                 {
                     var local = NicknameValidator.Validate(nick);
                     if (!local.IsValid)
                         ErrorText.Text += " " + string.Join(" ", local.Errors);
                 }
-
                 await connection.DisposeAsync();
                 SetState(UiState.Disconnected);
                 return;
@@ -152,14 +154,15 @@ public partial class LobbyWindow : Window
 
     private void OnMatchStarted(MatchStartedDto dto)
     {
-        if (_connection == null) return;
+        if (_connection == null || _state == UiState.InMatch) return;   // повторное событие не должно открыть второе окно
 
         NetLog.Information("Матч {MatchId} начался, соперник {Opponent}", dto.MatchId, dto.Opponent);
         SetState(UiState.InMatch);
 
-        Hide();
-        new DuelWindow(_app, _connection, dto, _nick).ShowDialog();
-        Show();
+        // Окно лобби само открыто как модальное (ShowDialog из меню). Вызов Hide() у такого окна завершает
+        // ShowDialog у родителя: меню появлялось заново, а после матча лобби показывалось ещё раз — окна дублировались.
+        // Поэтому лобби не прячем: окно дуэли просто открывается поверх него.
+        new DuelWindow(_app, _connection, dto, _nick) { Owner = this }.ShowDialog();
 
         // Соединение могло оборваться во время матча — тогда состояние уже Disconnected.
         if (_connection != null)

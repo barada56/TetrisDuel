@@ -208,7 +208,8 @@ public class EndToEndTests
         => result.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
 
     private static GameSettings SettingsFrom(JsonElement e)
-        => new(e.GetProperty("linesPerLevel").GetInt32(), e.GetProperty("startLevel").GetInt32());
+        => new(e.GetProperty("linesPerLevel").GetInt32(), e.GetProperty("startLevel").GetInt32(),
+               e.GetProperty("timeLimitSeconds").GetInt32());
 
     [Fact]
     public async Task Login_IsValidatedOverTheWire()
@@ -233,7 +234,7 @@ public class EndToEndTests
         await using var server = await TestServer.StartAsync();
         await using var a = await RawHubClient.ConnectAsync(server.BaseUri);
 
-        var result = await a.InvokeAsync("CreateLobby", GameSettings.Default);
+        var result = await a.InvokeAsync("CreateLobby", GameSettings.DefaultDuel);
         Assert.False(Ok(result));
         Assert.Equal(ErrorCodes.NotLoggedIn, Error(result));
     }
@@ -251,7 +252,7 @@ public class EndToEndTests
         Assert.Equal(0, bobLogin.GetProperty("lobbies").GetArrayLength());
 
         // Алиса создаёт лобби — Боб видит его в списке.
-        var settings = new GameSettings(LinesPerLevel: 5, StartLevel: 2);
+        var settings = new GameSettings(LinesPerLevel: 5, StartLevel: 2, TimeLimitSeconds: 120);
         Assert.True(Ok(await alice.InvokeAsync("CreateLobby", settings)));
         var added = (await bob.WaitForAsync(HubEvents.LobbyAdded))[0];
         Assert.Equal("Alice", added.GetProperty("hostName").GetString());
@@ -274,12 +275,14 @@ public class EndToEndTests
         Guid matchId = forAlice.GetProperty("matchId").GetGuid();
         ulong seed = forAlice.GetProperty("seed").GetUInt64();
 
-        // Алиса проигрывает, Боб просто продолжает жить.
+        // Алиса быстро заполняет поле и проигрывает с небольшим счётом, Боб играет аккуратно и набирает больше.
         var lost = Player.PlayUntilGameOver(seed, settings);
-        Assert.True(lost.GameOver);
+        var better = Player.Spread(seed, settings, untilScoreAbove: lost.Score);
+        Assert.True(lost.GameOver && !better.GameOver && better.Score > lost.Score);
+
         Assert.True(Ok(await alice.InvokeAsync("SendInputs", matchId, lost.UpToTick, lost.Inputs)));
-        Assert.False(alice.HasEvent(HubEvents.MatchEnded));
-        Assert.True(Ok(await bob.InvokeAsync("SendInputs", matchId, lost.UpToTick + 10, Array.Empty<InputDto>())));
+        Assert.False(alice.HasEvent(HubEvents.MatchEnded));      // у Боба очков пока не больше
+        Assert.True(Ok(await bob.InvokeAsync("SendInputs", matchId, better.UpToTick, better.Inputs)));
 
         // Боб получил вводы Алисы, чтобы показать её доску.
         var relayed = (await bob.WaitForAsync(HubEvents.OpponentInputs))[0];
@@ -287,13 +290,18 @@ public class EndToEndTests
         Assert.Equal(lost.Inputs.Length, relayed.GetProperty("inputs").GetArrayLength());
         Assert.Equal(lost.Inputs[0].Tick, relayed.GetProperty("inputs")[0].GetProperty("t").GetInt32());
 
-        // Результат приходит обоим.
+        // Результат приходит обоим — вместе с итоговыми очками.
         foreach (var client in new[] { alice, bob })
         {
             var ended = (await client.WaitForAsync(HubEvents.MatchEnded))[0];
             Assert.Equal("Bob", ended.GetProperty("winner").GetString());
             Assert.Equal(EndReasons.GameOver, ended.GetProperty("reason").GetString());
             Assert.Equal(matchId, ended.GetProperty("matchId").GetGuid());
+
+            var players = ended.GetProperty("players");
+            Assert.Equal(2, players.GetArrayLength());
+            Assert.Equal(lost.Score, players[0].GetProperty("score").GetInt64());
+            Assert.Equal(better.Score, players[1].GetProperty("score").GetInt64());
         }
 
         // Статистика и REST.
@@ -309,7 +317,7 @@ public class EndToEndTests
         Assert.Equal("ok", health.RootElement.GetProperty("status").GetString());
 
         // После матча оба снова свободны.
-        Assert.True(Ok(await alice.InvokeAsync("CreateLobby", GameSettings.Default)));
+        Assert.True(Ok(await alice.InvokeAsync("CreateLobby", GameSettings.DefaultDuel)));
     }
 
     [Fact]
@@ -321,7 +329,7 @@ public class EndToEndTests
 
         await alice.InvokeAsync("Login", "Alice");
         await bob.InvokeAsync("Login", "Bob");
-        await alice.InvokeAsync("CreateLobby", GameSettings.Default);
+        await alice.InvokeAsync("CreateLobby", GameSettings.DefaultDuel);
         var lobbyId = (await bob.WaitForAsync(HubEvents.LobbyAdded))[0].GetProperty("id").GetGuid();
         await bob.InvokeAsync("JoinLobby", lobbyId);
         await alice.WaitForAsync(HubEvents.MatchStarted);
@@ -342,7 +350,7 @@ public class EndToEndTests
 
         await watcher.InvokeAsync("Login", "Watcher");
         await host.InvokeAsync("Login", "Host");
-        await host.InvokeAsync("CreateLobby", GameSettings.Default);
+        await host.InvokeAsync("CreateLobby", GameSettings.DefaultDuel);
         var lobbyId = (await watcher.WaitForAsync(HubEvents.LobbyAdded))[0].GetProperty("id").GetGuid();
 
         await host.DisposeAsync();
@@ -363,7 +371,7 @@ public class EndToEndTests
 
         await alice.InvokeAsync("Login", "Alice");
         await bob.InvokeAsync("Login", "Bob");
-        await alice.InvokeAsync("CreateLobby", GameSettings.Default);
+        await alice.InvokeAsync("CreateLobby", GameSettings.DefaultDuel);
         var lobbyId = (await bob.WaitForAsync(HubEvents.LobbyAdded))[0].GetProperty("id").GetGuid();
         await bob.InvokeAsync("JoinLobby", lobbyId);
         Guid matchId = (await alice.WaitForAsync(HubEvents.MatchStarted))[0].GetProperty("matchId").GetGuid();
@@ -388,7 +396,7 @@ public class EndToEndTests
 
         await alice.InvokeAsync("Login", "Alice");
         await bob.InvokeAsync("Login", "Bob");
-        await alice.InvokeAsync("CreateLobby", GameSettings.Default);
+        await alice.InvokeAsync("CreateLobby", GameSettings.DefaultDuel);
         var lobbyId = (await bob.WaitForAsync(HubEvents.LobbyAdded))[0].GetProperty("id").GetGuid();
         await bob.InvokeAsync("JoinLobby", lobbyId);
         Guid matchId = (await alice.WaitForAsync(HubEvents.MatchStarted))[0].GetProperty("matchId").GetGuid();
@@ -414,7 +422,7 @@ public class EndToEndTests
 
         await alice.InvokeAsync("Login", "Alice");
         await bob.InvokeAsync("Login", "Bob");
-        await alice.InvokeAsync("CreateLobby", new GameSettings(5, 1));
+        await alice.InvokeAsync("CreateLobby", new GameSettings(5, 1, 120));
         var lobbyId = (await bob.WaitForAsync(HubEvents.LobbyAdded))[0].GetProperty("id").GetGuid();
         await bob.InvokeAsync("JoinLobby", lobbyId);
 

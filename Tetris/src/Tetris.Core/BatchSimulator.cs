@@ -22,10 +22,13 @@ public sealed class BatchSimulator
 
     public bool IsGameOver => GameOverTick >= 0;
 
+    /// <summary>Партия закончилась: поле заполнено или вышло время. Дальше тики не симулируются.</summary>
+    public bool IsFinished => IsGameOver || State.IsTimeUp;
+
     /// <summary>
     /// Симулирует тики с <see cref="Progress"/> до <paramref name="upToTick"/> (не включая его).
     /// Вводы должны быть отсортированы по тику; вводы вне диапазона игнорируются.
-    /// Если игра закончилась раньше, оставшиеся тики не симулируются.
+    /// Если партия закончилась раньше (game over или время вышло), оставшиеся тики не симулируются.
     /// </summary>
     public void Advance(int upToTick, IReadOnlyList<InputEvent> inputs)
     {
@@ -35,7 +38,7 @@ public sealed class BatchSimulator
         var actions = new List<PlayerAction>();
         int index = 0;
 
-        while (Progress < upToTick && !IsGameOver)
+        while (Progress < upToTick && !IsFinished)
         {
             actions.Clear();
 

@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Tetris.Common</RootNamespace>
-    <!-- Язык ресурсов по умолчанию (Messages.resx — русский); английский лежит в спутниковой сборке en\ -->
+    <!-- Messages.resx — русский язык по умолчанию; английские ресурсы собираются в en. -->
     <NeutralLanguage>ru</NeutralLanguage>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>1.0.0</Version>

@@ -1,15 +1,16 @@
-﻿using System.Collections.Concurrent;
-using Tetris.Client.Localization;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Serilog;
 using Tetris.Client.Input;
+using Tetris.Client.Localization;
 using Tetris.Client.Net;
 using Tetris.Client.Rendering;
 using Tetris.Common.Settings;
 using Tetris.Contracts;
+using Tetris.Core;
 using Tetris.Duel;
 
 namespace Tetris.Client;
@@ -156,7 +157,7 @@ public partial class DuelWindow : Window
     {
         _accumulator += deltaTime;
 
-        while (_accumulator >= TickDuration && !_session.Own.IsGameOver)
+        while (_accumulator >= TickDuration && !_session.Own.IsFinished)
         {
             _accumulator -= TickDuration;
             _session.Tick(_input.NextTick());
@@ -165,8 +166,8 @@ public partial class DuelWindow : Window
                 Send(_session.TakeBatch());
         }
 
-        // Игра закончилась: отправляем последний пакет, чтобы сервер увидел конец партии.
-        if (_session.Own.IsGameOver)
+        // Партия закончилась (поле заполнено или вышло время): отправляем последний пакет, чтобы сервер увидел конец.
+        if (_session.Own.IsFinished)
         {
             if (_session.IsBatchDue)
                 Send(_session.TakeBatch());
@@ -174,7 +175,9 @@ public partial class DuelWindow : Window
             if (!_ownGameOverShown)
             {
                 _ownGameOverShown = true;
-                StatusText.Text = Loc.Get("Duel.YouLost");
+                StatusText.Text = _session.Own.IsGameOver
+                    ? Loc.Format("Duel.OwnGameOver", _session.Own.Score)
+                    : Loc.Format("Duel.OwnTimeUp", _session.Own.Score);
                 NetLog.Information("Матч {MatchId}: моя игра закончилась, счёт {Score}", _match.MatchId, _session.Own.Score);
             }
         }
@@ -214,6 +217,11 @@ public partial class DuelWindow : Window
         LinesText.Text = _session.Own.Lines.ToString();
         LevelText.Text = _session.Own.Level.ToString();
 
+        // Оставшееся время партии (округляем вверх, чтобы «0:00» было только когда время действительно вышло).
+        int ticksLeft = Math.Max(0, _session.Own.TimeLimitTicks - _session.Own.TickCount);
+        int secondsLeft = (ticksLeft + GameState.TicksPerSecond - 1) / GameState.TicksPerSecond;
+        TimeText.Text = $"{secondsLeft / 60}:{secondsLeft % 60:00}";
+
         OpponentStatsText.Text = Loc.Format("Duel.OpponentStats", _session.Opponent.State.Score, _session.Opponent.State.Lines);
     }
 
@@ -233,11 +241,16 @@ public partial class DuelWindow : Window
         bool won = string.Equals(dto.Winner, _myNick, StringComparison.OrdinalIgnoreCase);
         string title = draw ? Loc.Get("Duel.Draw") : won ? Loc.Get("Duel.Win") : Loc.Get("Duel.Lose");
 
-        // В лог пишем нейтральный код исхода, а не переведённый заголовок: логи не зависят от языка интерфейса.
-        string outcome = draw ? "draw" : won ? "win" : "loss";
-        NetLog.Information("Матч {MatchId} закончен: {Outcome}, причина {Reason}", dto.MatchId, outcome, dto.Reason);
+        NetLog.Information("Матч {MatchId} закончен: {Title}, причина {Reason}", dto.MatchId, title, dto.Reason);
 
-        ShowOverlay(title, ErrorTexts.ForReason(dto.Reason), showClose: true);
+        // Итоговые очки обоих игроков — по партиям, которые проверил сервер.
+        PlayerResult? mine = dto.Players?.FirstOrDefault(r => string.Equals(r.Nick, _myNick, StringComparison.OrdinalIgnoreCase));
+        PlayerResult? theirs = dto.Players?.FirstOrDefault(r => !string.Equals(r.Nick, _myNick, StringComparison.OrdinalIgnoreCase));
+        string scores = mine != null && theirs != null
+            ? Loc.Format("Duel.ResultScores", mine.Score, theirs.Score)
+            : "";
+
+        ShowOverlay(title, scores + ErrorTexts.ForReason(dto.Reason), showClose: true);
         SurrenderButton.IsEnabled = false;
         _input.Reset();
     }
@@ -265,7 +278,7 @@ public partial class DuelWindow : Window
             return;
         }
 
-        if (!_started || _result != null || _connectionLost || _session.Own.IsGameOver)
+        if (!_started || _result != null || _connectionLost || _session.Own.IsFinished)
         {
             e.Handled = true;
             return;

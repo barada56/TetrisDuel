@@ -11,7 +11,7 @@
 | Метод | Аргументы | Результат |
 |---|---|---|
 | `Login` | `nick` | `LoginResult {ok, error, details[], lobbies[]}` — первым вызовом, до него всё возвращает `not_logged_in` |
-| `CreateLobby` | `GameSettings {linesPerLevel, startLevel}` | `CommandResult {ok, error}` |
+| `CreateLobby` | `GameSettings {linesPerLevel, startLevel, timeLimitSeconds}` (в дуэли лимит времени обязателен: 60, 120, 180 или 300 с) | `CommandResult {ok, error}` |
 | `CancelLobby` | — | `CommandResult` |
 | `JoinLobby` | `lobbyId` | `CommandResult` |
 | `SendInputs` | `matchId`, `upToTick`, `inputs[] {t, a}` | `CommandResult` |
@@ -28,7 +28,7 @@
 | `LobbyRemoved` | `lobbyId` — кто-то зашёл, отменил или отключился |
 | `MatchStarted` | `{matchId, seed, settings, opponent, countdownMs}` — обоим игрокам |
 | `OpponentInputs` | `{matchId, upToTick, inputs[]}` — вводы соперника для показа его доски |
-| `MatchEnded` | `{matchId, winner, reason}`; `winner = null` — ничья |
+| `MatchEnded` | `{matchId, winner, reason, players[] {nick, score, lines}}`; `winner = null` — ничья |
 
 ## Коды ошибок (`ErrorCodes`)
 
@@ -37,13 +37,21 @@
 `tick_too_far_ahead`, `batch_too_large`, `too_many_inputs`, `invalid_input`.
 Сервер присылает только коды; тексты для пользователя формирует клиент (`ErrorTexts`).
 
-Причины конца матча (`EndReasons`): `game_over`, `disconnected`, `surrender`, `timeout`, `protocol_violation`.
+Причины конца матча (`EndReasons`): `game_over`, `time_up`, `disconnected`, `surrender`, `timeout`, `protocol_violation`.
 
 ## Кто победил
 
-Сервер сам проигрывает партию каждого игрока по его вводам. Проиграл тот, у кого игра закончилась на **меньшем тике**;
-если на одном — ничья. Решение откладывается, пока сервер не проверил партию второго игрока дальше этого тика.
-Молчание дольше 5 секунд, отключение, сдача и серия некорректных пакетов — поражение.
+Матч идёт **фиксированное время** (его выбирает хост при создании лобби). Сервер сам проигрывает партию каждого игрока
+по его вводам. Партия игрока заканчивается, когда его поле заполнилось или вышло время; после этого очки не растут.
+
+Побеждает **тот, у кого больше очков** (при равенстве — больше линий, иначе ничья). Скорость вознаграждается: можно быстро
+набрать очки и проиграть, но всё равно победить, а одно только осторожное выживание ничего не даёт.
+Очки только растут, поэтому результат объявляется, как только он стал необратим:
+
+- обе партии закончились → сравниваем очки;
+- одна закончилась, а у соперника, который ещё играет, очков уже больше → он побеждает сразу.
+
+Отключение, сдача, молчание дольше 5 секунд и серия некорректных пакетов — поражение.
 
 ## Проверки на сервере (клиенту не доверяем)
 
